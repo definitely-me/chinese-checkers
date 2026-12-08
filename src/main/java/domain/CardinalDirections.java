@@ -1,8 +1,6 @@
 package domain;
 
-import static java.lang.Math.abs;
-
-public enum CardinalDirections {
+enum CardinalDirections {
     NORTH_WEST(-1, 1),
     NORTH_EAST(0, 1),
     EAST(1, 0),
