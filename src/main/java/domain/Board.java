@@ -76,6 +76,7 @@ public class Board {
             result.addAll(secondOrderNeighbours);
         }
         result.remove(cell);
+        result.removeAll(neighbours);
         return result;
     }
 

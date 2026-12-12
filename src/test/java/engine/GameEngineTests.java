@@ -1,5 +1,6 @@
 package engine;
 
+import domain.Board;
 import domain.Cell;
 import domain.Players;
 import org.junit.jupiter.api.Assertions;
@@ -41,11 +42,17 @@ class GameEngineTests {
 
     @Test
     void testMoveNotYourRay() {
-        Cell player1Cell = setup.playerSetups().get(Players.PLAYER_1).cells().iterator().next();
-        Cell occupiedRayCell = setup.playerSetups().get(Players.PLAYER_2).cells().iterator().next();
+        PlayerSetup player1Setup = setup.playerSetups().get(Players.PLAYER_1);
+        Cell player1Cell = player1Setup.cells().iterator().next();
+        Cell foreignRayCell = Board.getRays(HEXAGON_RADIUS).stream()
+                .filter(ray -> !ray.equals(player1Setup.cells()) && !ray.equals(player1Setup.targetCells()))
+                .findFirst()
+                .orElseThrow()
+                .iterator()
+                .next();
 
         GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
-                () -> engine.move(player1Cell, occupiedRayCell));
+                () -> engine.move(player1Cell, foreignRayCell));
         Assertions.assertEquals(GameEngineExceptionReasons.NOT_YOUR_RAY, ex.getReason());
     }
 

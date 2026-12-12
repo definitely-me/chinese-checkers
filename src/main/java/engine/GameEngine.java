@@ -52,13 +52,14 @@ class GameEngine {
     }
 
     private boolean canJump(Cell src, Cell trg, Board board) {
-        Set<Cell> srcNeighbours = board.getNeighbours(src);
-        Set<Cell> trgNeighbours = board.getNeighbours(trg);
         Cell normalizedVector = Cell.normalizeDiff(trg, src);
+        Cell middle = new Cell(src.x() + normalizedVector.x(), src.y() + normalizedVector.y());
+        Cell jumpTarget = new Cell(src.x() + 2 * normalizedVector.x(), src.y() + 2 * normalizedVector.y());
 
-        return srcNeighbours.stream().anyMatch(trgNeighbours::contains) &&
-                 new Cell(src.x() +  2 * normalizedVector.x(),
-                         src.y() + 2 * normalizedVector.y()).equals(trg);
+        return jumpTarget.equals(trg)
+                && board.getNeighbours(src).contains(middle)
+                && board.getPlayerFromCell(middle).isPresent()
+                && board.getPlayerFromCell(trg).isEmpty();
     }
 
     private Set<Cell> getJumpPaths(Cell cell, Board board) {
@@ -116,7 +117,5 @@ class GameEngine {
 
         return decideWinner(currentPlayer);
     }
-
-
 
 }

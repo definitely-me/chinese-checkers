@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 class BoardTests {
@@ -30,8 +31,8 @@ class BoardTests {
     void testValidMove() {
         board.move(Players.PLAYER_1, PLAYER_1_CELL, EMPTY_CELL);
 
-        Assertions.assertNull(board.getPlayerFromCell(PLAYER_1_CELL));
-        Assertions.assertEquals(Players.PLAYER_1, board.getPlayerFromCell(EMPTY_CELL));
+        Assertions.assertEquals(board.getPlayerFromCell(PLAYER_1_CELL), Optional.empty());
+        Assertions.assertEquals(Players.PLAYER_1, board.getPlayerFromCell(EMPTY_CELL).get());
     }
 
     @Test
