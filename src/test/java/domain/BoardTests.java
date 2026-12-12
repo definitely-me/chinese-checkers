@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Set;
 
-public class BoardTests {
+class BoardTests {
 
     static final int HEXAGON_RADIUS = 4;
     private static final Cell PLAYER_1_CELL = new Cell(0, 1);
@@ -39,13 +39,6 @@ public class BoardTests {
         BoardException ex = Assertions.assertThrows(BoardException.class,
                 () -> board.move(Players.PLAYER_1, OUT_OF_BOARD_CELL, EMPTY_CELL));
         Assertions.assertEquals(BoardExceptionReasons.EMPTY_SOURCE, ex.getReason());
-    }
-
-    @Test
-    void testMoveNotYourPiece() {
-        BoardException ex = Assertions.assertThrows(BoardException.class,
-                () -> board.move(Players.PLAYER_1, PLAYER_2_CELL, EMPTY_CELL));
-        Assertions.assertEquals(BoardExceptionReasons.NOT_YOUR_PIECE, ex.getReason());
     }
 
     @Test

@@ -1,8 +1,8 @@
 package engine;
 
+import domain.Board;
 import domain.Cell;
 import domain.Players;
-import domain.Board;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class PlayerSetupTests {
+class GameSetupTests {
 
     final int HEXAGON_RADIUS = 4;
     final int CHECKERS_FOR_PLAYER = 10;
@@ -37,34 +37,28 @@ public class PlayerSetupTests {
         for (var player : turnOrder) {
             int cellsCnt = 0;
 
-            // player is not a target for themselves
-            Assertions.assertNotEquals(player, playerSetups.get(player).target());
+            Set<Cell> playerCells = board.getCellsFromPlayerCopy(player);
 
-            List<Cell> playerCells = board.getCellsFromPlayer(player);
+            // cells on board are the same as required by the setup
+            Assertions.assertEquals(playerSetups.get(player).cells(), playerCells);
+
+            // player is not a target for themselves
+            Assertions.assertNotEquals(playerCells, playerSetups.get(player).targetCells());
+
             List<Cell> mirrorPlayerCells = new ArrayList<>();
             for (var cell : playerCells) {
                 cellsCnt++;
 
                 // each starting cell belongs to this player on board
-                Assertions.assertEquals(player, board.getPlayerFromCell(cell));
+                Assertions.assertTrue(board.getPlayerFromCell(cell).isPresent());
+                Assertions.assertEquals(player, board.getPlayerFromCell(cell).get());
                 mirrorPlayerCells.add(getMirrorCell(cell));
             }
 
-            // mirrored cells are occupied by target (or empty for 3 players)
-            for (var cell : mirrorPlayerCells) {
-                Assertions.assertEquals(
-                        playersQuantity == 3 ? null : playerSetups.get(player).target(),
-                        board.getPlayerFromCell(cell)
-                );
-            }
-
-            // target's starting cells match player's mirrored cells
-            if (playersQuantity != 3) {
-                Players target = playerSetups.get(player).target();
-                List<Cell> targetCells = board.getCellsFromPlayer(target);
-                Assertions.assertEquals(mirrorPlayerCells.size(), targetCells.size());
-                Assertions.assertEquals(Set.copyOf(mirrorPlayerCells), Set.copyOf(targetCells));
-            }
+            // target cells match player's mirrored cells
+            Set<Cell> targetCells = playerSetups.get(player).targetCells();
+            Assertions.assertEquals(mirrorPlayerCells.size(), targetCells.size());
+            Assertions.assertEquals(Set.copyOf(mirrorPlayerCells), targetCells);
 
             // checkers count per player
             Assertions.assertEquals(cellsCnt, CHECKERS_FOR_PLAYER);

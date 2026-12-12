@@ -23,12 +23,12 @@ class Graph {
         boundCells();
     }
 
-    List<Cell> getNeighbours(Cell cell) {
+    Set<Cell> getNeighbours(Cell cell) {
         Objects.requireNonNull(cell);
         if (!graph.containsKey(cell)) {
             throw new IllegalArgumentException("Cell is not on board:" + cell);
         }
-        return graph.get(cell).values().stream().toList();
+        return Set.copyOf(graph.get(cell).values());
     }
 
     Cell getAdamCell() {
@@ -44,12 +44,9 @@ class Graph {
     }
 
     static List<Set<Cell>> getEquilateralTriangles(int hexagonRadius) {
-        List<Cell[]> trianglesData = generateEquilateralTrianglesData(hexagonRadius);
-        List<Set<Cell>> triangles = new ArrayList<>();
-        for (var trianglesDatum : trianglesData) {
-            triangles.add(generateEquilateralTriangle(trianglesDatum));
-        }
-        return triangles;
+        return generateEquilateralTrianglesData(hexagonRadius).stream()
+                .map(Graph::generateEquilateralTriangle)
+                .toList();
     }
 
     private static List<Cell[]> generateEquilateralTrianglesData(int hexagonRadius) {
@@ -94,15 +91,15 @@ class Graph {
         Cell base2 = triangle[1];
         Cell top = triangle[2];
 
-        Cell vec1 = diff(top, base1);
-        Cell vec2 = diff(top, base2);
-        Cell vecBetween = diff(base2, base1);
+        Cell vec1 = Cell.diff(top, base1);
+        Cell vec2 = Cell.diff(top, base2);
+        Cell vecBetween = Cell.diff(base2, base1);
         int max_dy = IntStream.of(Math.abs(vec1.y()), Math.abs(vec2.y()),
                 Math.abs(vecBetween.y())).max().getAsInt();
 
-        vec1 = normalizeDiff(top, base1);
-        vec2 = normalizeDiff(top, base2);
-        vecBetween = normalizeDiff(base2, base1);
+        vec1 = Cell.normalizeDiff(top, base1);
+        vec2 = Cell.normalizeDiff(top, base2);
+        vecBetween = Cell.normalizeDiff(base2, base1);
 
         for (int i = 0; i <= max_dy; i++) {
             equilateralTriangle.add(base1);
@@ -119,16 +116,6 @@ class Graph {
         return equilateralTriangle;
     }
 
-    private static Cell normalizeDiff(Cell minuend, Cell subtrahend) {
-        return new Cell(
-                Integer.signum(minuend.x() - subtrahend.x()),
-                Integer.signum(minuend.y() - subtrahend.y())
-        );
-    }
-
-    private static Cell diff(Cell minuend, Cell subtrahend) {
-        return new Cell(minuend.x() - subtrahend.x(), minuend.y() - subtrahend.y());
-    }
 
     public static void main(String[] args) {
         final int HEXAGON_RADIUS = 4;
@@ -142,14 +129,13 @@ class Graph {
             output[x + 10][y + 10] = neighbours;
         }
         Map<Integer, Integer> cells = new HashMap<>();
-        for (int row = 0; row < output.length; row++) {
+        for (int[] ints : output) {
             for (int col = 0; col < output[0].length; col++) {
-                if (output[row][col] == 0) {
+                if (ints[col] == 0) {
                     System.out.print("  ");
-                }
-                else {
-                    System.out.print(output[row][col] + " ");
-                    cells.put(output[row][col], cells.getOrDefault(output[row][col], 0) + 1);
+                } else {
+                    System.out.print(ints[col] + " ");
+                    cells.put(ints[col], cells.getOrDefault(ints[col], 0) + 1);
                 }
             }
             System.out.print("\n");

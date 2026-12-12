@@ -1,12 +1,11 @@
 package engine;
 
 import domain.Cell;
-import domain.Players;
 
 import java.util.Objects;
 import java.util.Set;
 
-public record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells, Players target) {
+public record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
 
     public PlayerSetup {
         Objects.requireNonNull(cells);

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-public class GraphTests {
+class GraphTests {
 
     static final int HEXAGON_RADIUS = 4;
 
@@ -36,7 +36,7 @@ public class GraphTests {
     }
 
     private void testCellsBoundsR(Map<Integer, Integer> quantities, Set<Cell> visited, Graph graph, Cell curr) {
-        List<Cell> neighbours = graph.getNeighbours(curr);
+        Set<Cell> neighbours = graph.getNeighbours(curr);
         for (var neighbour : neighbours) {
             if (!visited.contains(neighbour)) {
                 visited.add(neighbour);

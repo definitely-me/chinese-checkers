@@ -4,11 +4,12 @@ import java.util.*;
 
 public class Board {
 
-    private final Map<Players, List<Cell>> playerToCells = new HashMap<>();
+    private final Map<Players, Set<Cell>> playerToCells = new HashMap<>();
     private final Map<Cell, Players> cellToPlayer = new HashMap<>();
     private final Graph graph;
 
-    Board(int hexagonRadius, Map<Players, Set<Cell>> startCellsPositions) {
+    public Board(int hexagonRadius, Map<Players, Set<Cell>> startCellsPositions) {
+        Objects.requireNonNull(startCellsPositions);
         graph = new Graph(hexagonRadius);
 
         startCellsPositions.forEach((player, cells) -> {
@@ -18,7 +19,7 @@ public class Board {
                         }
                         cellToPlayer.put(cell, player);
                     }
-                    this.playerToCells.put(player, new ArrayList<>(cells));
+                    this.playerToCells.put(player, new HashSet<>(cells));
                 }
         );
     }
@@ -27,18 +28,14 @@ public class Board {
         Objects.requireNonNull(src);
         Objects.requireNonNull(trg);
 
-        if (!graph.containsKey(src)) {
+        if (!graph.containsKey(src) || !cellToPlayer.containsKey(src)) {
             throw new BoardException(BoardExceptionReasons.EMPTY_SOURCE, src.toString());
-        }
-        if (!playerToCells.get(player).contains(src)) {
-            throw new BoardException(BoardExceptionReasons.NOT_YOUR_PIECE, src.toString());
-
         }
         if (!graph.containsKey(trg)) {
             throw new BoardException(BoardExceptionReasons.EMPTY_TARGET, trg.toString());
         }
         if (src.equals(trg)) {
-            throw new BoardException(BoardExceptionReasons.SAME_CELL, src.toString() + trg.toString());
+            throw new BoardException(BoardExceptionReasons.SAME_CELL, src + trg.toString());
         }
 
         if (cellToPlayer.containsKey(trg)) {
@@ -51,14 +48,35 @@ public class Board {
         cellToPlayer.put(trg, player);
     }
 
-    public Players getPlayerFromCell(Cell cell) {
-        Objects.requireNonNull(cell, cell.toString());
-        return cellToPlayer.get(cell);
+    public static List<Set<Cell>> getRays(int hexagonRadius) {
+        return Graph.getEquilateralTriangles(hexagonRadius);
     }
 
-    public List<Cell> getCellsFromPlayer(Players player) {
-        Objects.requireNonNull(player, player.toString());
-        return playerToCells.get(player);
+    public Optional<Players> getPlayerFromCell(Cell cell) {
+        Objects.requireNonNull(cell);
+        return cellToPlayer.get(cell) == null ? Optional.empty() : Optional.of(cellToPlayer.get(cell));
+    }
+
+    public Set<Cell> getCellsFromPlayerCopy(Players player) {
+        Objects.requireNonNull(player);
+        return new HashSet<>(playerToCells.get(player));
+    }
+
+    public Set<Cell> getNeighbours(Cell cell) {
+        Objects.requireNonNull(cell);
+        return graph.getNeighbours(cell);
+    }
+
+    public Set<Cell> getSecondOrderNeighbours(Cell cell) {
+        Objects.requireNonNull(cell);
+        Set<Cell> neighbours = this.getNeighbours(cell);
+        Set<Cell> result = new HashSet<>();
+        for (var neighbour : neighbours) {
+            Set<Cell> secondOrderNeighbours = this.getNeighbours(neighbour);
+            result.addAll(secondOrderNeighbours);
+        }
+        result.remove(cell);
+        return result;
     }
 
 }

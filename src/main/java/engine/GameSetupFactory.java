@@ -1,9 +1,8 @@
 package engine;
 
+import domain.Board;
 import domain.Cell;
 import domain.Players;
-import domain.Board;
-import domain.DomainFactory;
 
 import java.util.*;
 
@@ -22,19 +21,17 @@ final class GameSetupFactory {
     static GameSetup setup(GameConfig config) {
         Objects.requireNonNull(config);
 
-        List<Set<Cell>> equilateralTriangles = DomainFactory.getEquilateralTriangles(config.hexagonRadius());
+        List<Set<Cell>> equilateralTriangles = Board.getRays(config.hexagonRadius());
         List<Integer> activeRays = RAY_INDEXES.get(config.playersQuantity());
         Players[] players = Players.values();
 
         Map<Players, Set<Cell>> startCells = new HashMap<>();
-        Map<Integer, Players> rayToPlayer = new HashMap<>();
         List<Players> turnOrder = new ArrayList<>(activeRays.size());
 
         for (int i = 0; i < activeRays.size(); i++) {
             int ray = activeRays.get(i);
             Players player = players[i];
             startCells.put(player, equilateralTriangles.get(ray));
-            rayToPlayer.put(ray, player);
             turnOrder.add(player);
         }
 
@@ -47,15 +44,11 @@ final class GameSetupFactory {
 
             Set<Cell> targetCells;
             int targetRay = getMirrorRay(ray, raysCount);
-            Players target = rayToPlayer.get(targetRay);
-
-            targetCells = config.playersQuantity() == 3 ? equilateralTriangles.get(targetRay)
-                    : startCells.get(target);
-
-            playersSetups.put(player, new PlayerSetup(cells, targetCells, target));
+            targetCells = equilateralTriangles.get(targetRay);
+            playersSetups.put(player, new PlayerSetup(cells, targetCells));
         }
 
-        Board board = DomainFactory.board(config.hexagonRadius(), startCells);
+        Board board = new Board(config.hexagonRadius(), startCells);
         return new GameSetup(playersSetups, board, turnOrder);
     }
 

@@ -1,7 +1,7 @@
 package engine;
 
-import domain.Players;
 import domain.Board;
+import domain.Players;
 
 import java.util.List;
 import java.util.Map;

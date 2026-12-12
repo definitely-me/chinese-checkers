@@ -1,5 +1,9 @@
 package domain;
 
+/**
+ * Party players.
+ * <b>DO NOT REORDER OR EDIT:</b> the code uses {@code values()[i]} calls,
+ */
 public enum Players {
     PLAYER_1,
     PLAYER_2,

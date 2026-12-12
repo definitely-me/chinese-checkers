@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-public class GameConfigTests {
+class GameConfigTests {
 
     @ParameterizedTest
     @ValueSource(ints = {2, 3, 4, 6})

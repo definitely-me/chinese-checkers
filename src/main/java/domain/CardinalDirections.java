@@ -1,5 +1,9 @@
 package domain;
 
+/**
+ * Helper vectors to generate graph.
+ * <b>DO NOT REORDER OR EDIT:</b> the code uses {@code values()[i]} calls,
+ */
 enum CardinalDirections {
     NORTH_WEST(-1, 1),
     NORTH_EAST(0, 1),
