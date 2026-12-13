@@ -7,7 +7,7 @@ import domain.Players;
 import java.util.*;
 import java.util.stream.Collectors;
 
-class GameEngine {
+public class GameEngine {
 
     private final Board board;
     private final List<Players> turnOrder;
@@ -17,23 +17,25 @@ class GameEngine {
     private int currentPlayerIndex;
     private Players currentPlayer;
 
-    GameEngine(GameConfig config) {
-        final GameSetup gameSetup = GameSetupFactory.setup(config);
+    public GameEngine(GameConfig config) {
+        this(GameSetupFactory.setup(config));
+    }
 
+    public GameEngine(GameSetup gameSetup) {
         this.board = gameSetup.board();
         this.turnOrder = gameSetup.turnOrder();
         this.playerSetups = gameSetup.playerSetups();
-        this.currentPlayerIndex = 0;
-        this.currentPlayer = getNext();
-        this.rays = Board.getRays(config.hexagonRadius()).stream().
+        this.currentPlayerIndex = gameSetup.currentPlayerIndex();
+        this.currentPlayer = turnOrder.get(currentPlayerIndex);
+        this.rays = board.getRays().stream().
                 flatMap(Collection::stream).
                 collect(Collectors.toSet());
     }
 
-    private Players getNext() {
+    private void getNext() {
         int currentPlayerIndex = this.currentPlayerIndex;
         this.currentPlayerIndex = (currentPlayerIndex + 1) % this.turnOrder.size();
-        return turnOrder.get(currentPlayerIndex);
+        this.currentPlayer = turnOrder.get(this.currentPlayerIndex);
     }
 
     private Optional<Players> decideWinner(Players player) {
@@ -113,9 +115,14 @@ class GameEngine {
         }
 
         board.move(currentPlayer, src, trg);
-        currentPlayer = getNext();
+        Players prevPlayer = this.currentPlayer;
+        getNext();
 
-        return decideWinner(currentPlayer);
+        return decideWinner(prevPlayer);
+    }
+
+    public GameSetup getSnapshot() {
+        return new GameSetup(playerSetups, board, turnOrder, currentPlayerIndex);
     }
 
 }

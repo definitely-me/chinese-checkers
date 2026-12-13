@@ -5,7 +5,7 @@ import domain.Cell;
 import java.util.Objects;
 import java.util.Set;
 
-public record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
+record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
 
     public PlayerSetup {
         Objects.requireNonNull(cells);

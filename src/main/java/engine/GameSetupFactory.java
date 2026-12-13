@@ -6,7 +6,7 @@ import domain.Players;
 
 import java.util.*;
 
-final class GameSetupFactory {
+class GameSetupFactory {
 
     private static final Map<Integer, List<Integer>> RAY_INDEXES = Map.of(
             2, List.of(0, 3),

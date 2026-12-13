@@ -7,10 +7,12 @@ public class Board {
     private final Map<Players, Set<Cell>> playerToCells = new HashMap<>();
     private final Map<Cell, Players> cellToPlayer = new HashMap<>();
     private final Graph graph;
+    public final int hexagonRadius;
 
     public Board(int hexagonRadius, Map<Players, Set<Cell>> startCellsPositions) {
         Objects.requireNonNull(startCellsPositions);
         graph = new Graph(hexagonRadius);
+        this.hexagonRadius = hexagonRadius;
 
         startCellsPositions.forEach((player, cells) -> {
                     for (var cell : cells) {
@@ -22,6 +24,15 @@ public class Board {
                     this.playerToCells.put(player, new HashSet<>(cells));
                 }
         );
+    }
+
+    public Board(Board other) {
+        Objects.requireNonNull(other);
+        this.graph = other.graph;
+        this.hexagonRadius = other.hexagonRadius;
+        other.playerToCells.forEach((player, cells) ->
+                this.playerToCells.put(player, new HashSet<>(cells)));
+        this.cellToPlayer.putAll(other.cellToPlayer);
     }
 
     public void move(Players player, Cell src, Cell trg) {
@@ -52,6 +63,10 @@ public class Board {
         return Graph.getEquilateralTriangles(hexagonRadius);
     }
 
+    public List<Set<Cell>> getRays() {
+        return Graph.getEquilateralTriangles(this.hexagonRadius);
+    }
+
     public Optional<Players> getPlayerFromCell(Cell cell) {
         Objects.requireNonNull(cell);
         return cellToPlayer.get(cell) == null ? Optional.empty() : Optional.of(cellToPlayer.get(cell));
@@ -78,6 +93,10 @@ public class Board {
         result.remove(cell);
         result.removeAll(neighbours);
         return result;
+    }
+
+    public int getHexagonRadius() {
+        return graph.HEXAGON_RADIUS;
     }
 
 }
