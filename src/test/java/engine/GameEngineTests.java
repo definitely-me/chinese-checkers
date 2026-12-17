@@ -73,22 +73,6 @@ class GameEngineTests {
     }
 
     @Test
-    void testMoveNullSrc() {
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
-                () -> engine.move(null, CENTER_EMPTY_CELL));
-        Assertions.assertEquals(GameEngineExceptionReasons.NULL_SRC, ex.getReason());
-    }
-
-    @Test
-    void testMoveNullTrg() {
-        Cell player1Cell = setup.playerSetups().get(Players.PLAYER_1).cells().iterator().next();
-
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
-                () -> engine.move(player1Cell, null));
-        Assertions.assertEquals(GameEngineExceptionReasons.NULL_TRG, ex.getReason());
-    }
-
-    @Test
     void testMoveNotYourRay() {
         PlayerSetup player1Setup = setup.playerSetups().get(Players.PLAYER_1);
         Cell player1Cell = player1Setup.cells().iterator().next();
@@ -126,23 +110,23 @@ class GameEngineTests {
     void testMoveEmptySrc() {
         GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
                 () -> engine.move(CENTER_EMPTY_CELL, CENTER_NEIGHBOUR_CELL));
-        Assertions.assertEquals(GameEngineExceptionReasons.EMPTY_SRC, ex.getReason());
+        Assertions.assertEquals(GameEngineExceptionReasons.NO_PLAYER_ON_SRC, ex.getReason());
     }
 
     @Test
     void testStepMoveAndTurnOrder() {
         Assertions.assertEquals(Optional.empty(), engine.move(P1_STEP_START, P1_STEP_TRG));
-        Board boardAfterP1 = engine.getSnapshot().board();
+        Board boardAfterP1 = engine.getSetup().board();
         Assertions.assertTrue(boardAfterP1.getPlayerFromCell(P1_STEP_START).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), boardAfterP1.getPlayerFromCell(P1_STEP_TRG));
 
         Assertions.assertEquals(Optional.empty(), engine.move(P2_STEP_START, P2_STEP_TRG));
-        Board boardAfterP2 = engine.getSnapshot().board();
+        Board boardAfterP2 = engine.getSetup().board();
         Assertions.assertTrue(boardAfterP2.getPlayerFromCell(P2_STEP_START).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_2), boardAfterP2.getPlayerFromCell(P2_STEP_TRG));
 
         Assertions.assertEquals(Optional.empty(), engine.move(P1_STEP_TRG, P1_STEP_START));
-        Board boardAfterP1Back = engine.getSnapshot().board();
+        Board boardAfterP1Back = engine.getSetup().board();
         Assertions.assertTrue(boardAfterP1Back.getPlayerFromCell(P1_STEP_TRG).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), boardAfterP1Back.getPlayerFromCell(P1_STEP_START));
     }
@@ -150,7 +134,7 @@ class GameEngineTests {
     @Test
     void testSingleJump() {
         Assertions.assertEquals(Optional.empty(), engine.move(P1_JUMP_START, P1_SINGLE_JUMP_TRG));
-        Board board = engine.getSnapshot().board();
+        Board board = engine.getSetup().board();
         Assertions.assertTrue(board.getPlayerFromCell(P1_JUMP_START).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), board.getPlayerFromCell(P1_SINGLE_JUMP_TRG));
         Assertions.assertEquals(Optional.of(Players.PLAYER_2), board.getPlayerFromCell(BRIDGE_1));
@@ -159,7 +143,7 @@ class GameEngineTests {
     @Test
     void testChainJump() {
         Assertions.assertEquals(Optional.empty(), engine.move(P1_JUMP_START, P1_CHAIN_JUMP_TRG));
-        Board board = engine.getSnapshot().board();
+        Board board = engine.getSetup().board();
         Assertions.assertTrue(board.getPlayerFromCell(P1_JUMP_START).isEmpty());
         Assertions.assertTrue(board.getPlayerFromCell(P1_SINGLE_JUMP_TRG).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), board.getPlayerFromCell(P1_CHAIN_JUMP_TRG));
@@ -171,7 +155,7 @@ class GameEngineTests {
     @Test
     void testSnapshotIsolationAndRestore() {
         Assertions.assertEquals(Optional.empty(), engine.move(P1_STEP_START, P1_STEP_TRG));
-        GameSetup snapshot = engine.getSnapshot();
+        GameSetup snapshot = engine.getSetup();
 
         Assertions.assertEquals(Optional.empty(), engine.move(P2_STEP_START, P2_STEP_TRG));
         Board snapshotBoard = snapshot.board();
@@ -180,7 +164,7 @@ class GameEngineTests {
 
         GameEngine restored = new GameEngine(snapshot);
         Assertions.assertEquals(Optional.empty(), restored.move(P2_STEP_START, P2_STEP_TRG));
-        Board restoredBoard = restored.getSnapshot().board();
+        Board restoredBoard = restored.getSetup().board();
         Assertions.assertTrue(restoredBoard.getPlayerFromCell(P2_STEP_START).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_2), restoredBoard.getPlayerFromCell(P2_STEP_TRG));
     }
@@ -188,7 +172,7 @@ class GameEngineTests {
     @Test
     void testWinningMoveInTargetRay() {
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), engine.move(WIN_BEFORE_ENTRY, WIN_ENTRY_TARGET));
-        Board board = engine.getSnapshot().board();
+        Board board = engine.getSetup().board();
         Assertions.assertTrue(board.getPlayerFromCell(WIN_BEFORE_ENTRY).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), board.getPlayerFromCell(WIN_ENTRY_TARGET));
     }

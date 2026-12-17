@@ -1,13 +1,14 @@
 package domain;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Board {
 
     private final Map<Players, Set<Cell>> playerToCells = new HashMap<>();
     private final Map<Cell, Players> cellToPlayer = new HashMap<>();
     private final Graph graph;
-    public final int hexagonRadius;
+    private final int hexagonRadius;
 
     public Board(int hexagonRadius, Map<Players, Set<Cell>> startCellsPositions) {
         Objects.requireNonNull(startCellsPositions);
@@ -15,24 +16,26 @@ public class Board {
         this.hexagonRadius = hexagonRadius;
 
         startCellsPositions.forEach((player, cells) -> {
-                    for (var cell : cells) {
-                        if (!graph.containsKey(cell)) {
-                            throw new IllegalArgumentException("Cell " + cell + " is not in hexagram graph");
-                        }
-                        cellToPlayer.put(cell, player);
-                    }
-                    this.playerToCells.put(player, new HashSet<>(cells));
+            for (var cell : cells) {
+                if (!graph.containsKey(cell)) {
+                    throw new IllegalArgumentException("Cell " + cell + " is not in hexagram graph");
                 }
-        );
+                cellToPlayer.put(cell, player);
+            }
+            this.playerToCells.put(player, new HashSet<>(cells));
+        });
     }
 
     public Board(Board other) {
         Objects.requireNonNull(other);
         this.graph = other.graph;
         this.hexagonRadius = other.hexagonRadius;
-        other.playerToCells.forEach((player, cells) ->
-                this.playerToCells.put(player, new HashSet<>(cells)));
+        other.playerToCells.forEach((player, cells) -> this.playerToCells.put(player, new HashSet<>(cells)));
         this.cellToPlayer.putAll(other.cellToPlayer);
+    }
+
+    public static List<Set<Cell>> getRays(int hexagonRadius) {
+        return Graph.getEquilateralTriangles(hexagonRadius);
     }
 
     public void move(Players player, Cell src, Cell trg) {
@@ -40,17 +43,17 @@ public class Board {
         Objects.requireNonNull(trg);
 
         if (!graph.containsKey(src) || !cellToPlayer.containsKey(src)) {
-            throw new BoardException(BoardExceptionReasons.EMPTY_SOURCE, src.toString());
+            throw new IllegalArgumentException(src.toString());
         }
         if (!graph.containsKey(trg)) {
-            throw new BoardException(BoardExceptionReasons.EMPTY_TARGET, trg.toString());
+            throw new IllegalArgumentException(trg.toString());
         }
         if (src.equals(trg)) {
-            throw new BoardException(BoardExceptionReasons.SAME_CELL, src + trg.toString());
+            throw new IllegalArgumentException(src.toString() + trg);
         }
 
         if (cellToPlayer.containsKey(trg)) {
-            throw new BoardException(BoardExceptionReasons.CELL_OCCUPIED, trg.toString());
+            throw new IllegalArgumentException(trg.toString());
         }
 
         playerToCells.get(player).remove(src);
@@ -59,8 +62,9 @@ public class Board {
         cellToPlayer.put(trg, player);
     }
 
-    public static List<Set<Cell>> getRays(int hexagonRadius) {
-        return Graph.getEquilateralTriangles(hexagonRadius);
+    public void move(Players player, Move move) {
+        Objects.requireNonNull(move);
+        move(player, move.src(), move.trg());
     }
 
     public List<Set<Cell>> getRays() {
@@ -72,9 +76,13 @@ public class Board {
         return cellToPlayer.get(cell) == null ? Optional.empty() : Optional.of(cellToPlayer.get(cell));
     }
 
-    public Set<Cell> getCellsFromPlayerCopy(Players player) {
+    public Set<Cell> getCellsFromPlayer(Players player) {
         Objects.requireNonNull(player);
-        return new HashSet<>(playerToCells.get(player));
+        return Set.copyOf(playerToCells.get(player));
+    }
+
+    public Map<Players, Set<Cell>> getPlayersCells() {
+        return playerToCells.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 
     public Set<Cell> getNeighbours(Cell cell) {
@@ -97,6 +105,10 @@ public class Board {
 
     public int getHexagonRadius() {
         return graph.HEXAGON_RADIUS;
+    }
+
+    public Cell getAdamCell() {
+        return graph.getAdamCell();
     }
 
 }

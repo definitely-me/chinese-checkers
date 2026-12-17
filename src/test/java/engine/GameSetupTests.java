@@ -37,7 +37,7 @@ class GameSetupTests {
         for (var player : turnOrder) {
             int cellsCnt = 0;
 
-            Set<Cell> playerCells = board.getCellsFromPlayerCopy(player);
+            Set<Cell> playerCells = board.getCellsFromPlayer(player);
 
             // cells on board are the same as required by the setup
             Assertions.assertEquals(playerSetups.get(player).cells(), playerCells);

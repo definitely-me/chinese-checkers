@@ -5,6 +5,7 @@ import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 @AnalyzeClasses(packages = {"domain", "engine"}, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTests {
@@ -23,4 +24,8 @@ class ArchitectureTests {
     static final ArchRule domainShouldNotDependOnEngine =
             noClasses().that().resideInAPackage("domain..")
                     .should().dependOnClassesThat().resideInAPackage("engine..");
+
+    @ArchTest
+    static final ArchRule packagesShouldBeFreeOfCycles =
+            slices().matching("(**)").should().beFreeOfCycles();
 }

@@ -36,30 +36,26 @@ class BoardTests {
     }
 
     @Test
-    void testMoveEmptySource() {
-        BoardException ex = Assertions.assertThrows(BoardException.class,
+    void testMoveOutOfBoardSource() {
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> board.move(Players.PLAYER_1, OUT_OF_BOARD_CELL, EMPTY_CELL));
-        Assertions.assertEquals(BoardExceptionReasons.EMPTY_SOURCE, ex.getReason());
     }
 
     @Test
-    void testMoveEmptyTarget() {
-        BoardException ex = Assertions.assertThrows(BoardException.class,
+    void testMoveOutOfBoardTarget() {
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> board.move(Players.PLAYER_1, PLAYER_1_CELL, OUT_OF_BOARD_CELL));
-        Assertions.assertEquals(BoardExceptionReasons.EMPTY_TARGET, ex.getReason());
     }
 
     @Test
     void testMoveSameCell() {
-        BoardException ex = Assertions.assertThrows(BoardException.class,
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> board.move(Players.PLAYER_1, PLAYER_1_CELL, PLAYER_1_CELL));
-        Assertions.assertEquals(BoardExceptionReasons.SAME_CELL, ex.getReason());
     }
 
     @Test
     void testMoveCellOccupied() {
-        BoardException ex = Assertions.assertThrows(BoardException.class,
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> board.move(Players.PLAYER_1, PLAYER_1_CELL, PLAYER_1_OTHER_CELL));
-        Assertions.assertEquals(BoardExceptionReasons.CELL_OCCUPIED, ex.getReason());
     }
 }

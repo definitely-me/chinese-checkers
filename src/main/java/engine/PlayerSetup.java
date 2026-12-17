@@ -7,7 +7,7 @@ import java.util.Set;
 
 record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
 
-    public PlayerSetup {
+    PlayerSetup {
         Objects.requireNonNull(cells);
         Objects.requireNonNull(targetCells);
         cells = Set.copyOf(cells);

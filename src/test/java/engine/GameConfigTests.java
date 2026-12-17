@@ -1,9 +1,12 @@
 package engine;
 
+import domain.Players;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Map;
 
 class GameConfigTests {
 
@@ -35,5 +38,29 @@ class GameConfigTests {
     void testMinimalValidRadius() {
         GameConfig config = new GameConfig(2, 1);
         Assertions.assertEquals(1, config.hexagonRadius());
+    }
+
+    @Test
+    void testValidBotsConfig() {
+        Map<Players, BotIntelligence> bots = Map.of(
+                Players.PLAYER_1, BotIntelligence.POTATO,
+                Players.PLAYER_2, BotIntelligence.SKYNET
+        );
+        GameConfig config = new GameConfig(2, 4, bots);
+
+        Assertions.assertEquals(bots, config.bots());
+    }
+
+    @Test
+    void testInvalidBotsQuantity() {
+        Map<Players, BotIntelligence> bots = Map.of(
+                Players.PLAYER_1, BotIntelligence.POTATO,
+                Players.PLAYER_2, BotIntelligence.SMARTASS,
+                Players.PLAYER_3, BotIntelligence.SKYNET
+        );
+
+        GameConfigException ex = Assertions.assertThrows(GameConfigException.class,
+                () -> new GameConfig(2, 4, bots));
+        Assertions.assertEquals(GameConfigExceptionReasons.ILLEGAL_BOTS_QUANTITY, ex.getReason());
     }
 }

@@ -23,30 +23,8 @@ class Graph {
         boundCells();
     }
 
-    Set<Cell> getNeighbours(Cell cell) {
-        Objects.requireNonNull(cell);
-        if (!graph.containsKey(cell)) {
-            throw new IllegalArgumentException("Cell is not on board:" + cell);
-        }
-        return Set.copyOf(graph.get(cell).values());
-    }
-
-    Cell getAdamCell() {
-        return new Cell(0, 0);
-    }
-
-    int cellsQuantity() {
-        return graph.size();
-    }
-
-    boolean containsKey(Cell cell) {
-        return graph.containsKey(cell);
-    }
-
     static List<Set<Cell>> getEquilateralTriangles(int hexagonRadius) {
-        return generateEquilateralTrianglesData(hexagonRadius).stream()
-                .map(Graph::generateEquilateralTriangle)
-                .toList();
+        return generateEquilateralTrianglesData(hexagonRadius).stream().map(Graph::generateEquilateralTriangle).toList();
     }
 
     private static List<Cell[]> generateEquilateralTrianglesData(int hexagonRadius) {
@@ -55,33 +33,12 @@ class Graph {
             Cell[] triangle = new Cell[3];
             CardinalDirections dir = directions[i];
             CardinalDirections nextDir = directions[(i + 1) % directions.length];
-            triangle[0] = new Cell(dir.dx * hexagonRadius + nextDir.dx, dir.dy * hexagonRadius +  nextDir.dy);
+            triangle[0] = new Cell(dir.dx * hexagonRadius + nextDir.dx, dir.dy * hexagonRadius + nextDir.dy);
             triangle[1] = new Cell(nextDir.dx * hexagonRadius + dir.dx, nextDir.dy * hexagonRadius + dir.dy);
             triangle[2] = new Cell((dir.dx + nextDir.dx) * hexagonRadius, (dir.dy + nextDir.dy) * hexagonRadius);
             triangles.add(triangle);
         }
         return triangles;
-    }
-
-    private void generateHexagon() {
-        for (int x = -1 * HEXAGON_RADIUS; x <= HEXAGON_RADIUS; x++) {
-            for (int y = -1 * HEXAGON_RADIUS; y <= HEXAGON_RADIUS; y++) {
-                if (Math.abs(x + y) <= HEXAGON_RADIUS) {
-                    graph.put(new Cell(x, y), new HashMap<>());
-                }
-            }
-        }
-    }
-
-    private void boundCells() {
-        for (var cell : graph.keySet()) {
-            for (var dir : directions) {
-                Cell neighbor = new Cell(cell.x() + dir.dx, cell.y() + dir.dy);
-                if (graph.containsKey(neighbor)) {
-                    graph.get(cell).put(dir, neighbor);
-                }
-            }
-        }
     }
 
     private static Set<Cell> generateEquilateralTriangle(Cell[] triangle) {
@@ -94,8 +51,7 @@ class Graph {
         Cell vec1 = Cell.diff(top, base1);
         Cell vec2 = Cell.diff(top, base2);
         Cell vecBetween = Cell.diff(base2, base1);
-        int max_dy = IntStream.of(Math.abs(vec1.y()), Math.abs(vec2.y()),
-                Math.abs(vecBetween.y())).max().getAsInt();
+        int max_dy = IntStream.of(Math.abs(vec1.y()), Math.abs(vec2.y()), Math.abs(vecBetween.y())).max().getAsInt();
 
         vec1 = Cell.normalizeDiff(top, base1);
         vec2 = Cell.normalizeDiff(top, base2);
@@ -105,8 +61,7 @@ class Graph {
             equilateralTriangle.add(base1);
             equilateralTriangle.add(base2);
             for (int j = 1; j < max_dy - i; j++) {
-                Cell cell = new Cell(base1.x() + vecBetween.x() * j,
-                        base1.y() + vecBetween.y() * j);
+                Cell cell = new Cell(base1.x() + vecBetween.x() * j, base1.y() + vecBetween.y() * j);
                 equilateralTriangle.add(cell);
             }
             base1 = new Cell(base1.x() + vec1.x(), base1.y() + vec1.y());
@@ -115,7 +70,6 @@ class Graph {
 
         return equilateralTriangle;
     }
-
 
     public static void main(String[] args) {
         final int HEXAGON_RADIUS = 4;
@@ -142,5 +96,46 @@ class Graph {
         }
         System.out.print("Cells bounds quantities: ");
         System.out.println(cells);
+    }
+
+    Set<Cell> getNeighbours(Cell cell) {
+        Objects.requireNonNull(cell);
+        if (!graph.containsKey(cell)) {
+            throw new IllegalArgumentException("Cell is not on board:" + cell);
+        }
+        return Set.copyOf(graph.get(cell).values());
+    }
+
+    Cell getAdamCell() {
+        return new Cell(0, 0);
+    }
+
+    int cellsQuantity() {
+        return graph.size();
+    }
+
+    boolean containsKey(Cell cell) {
+        return graph.containsKey(cell);
+    }
+
+    private void generateHexagon() {
+        for (int x = -1 * HEXAGON_RADIUS; x <= HEXAGON_RADIUS; x++) {
+            for (int y = -1 * HEXAGON_RADIUS; y <= HEXAGON_RADIUS; y++) {
+                if (Math.abs(x + y) <= HEXAGON_RADIUS) {
+                    graph.put(new Cell(x, y), new HashMap<>());
+                }
+            }
+        }
+    }
+
+    private void boundCells() {
+        for (var cell : graph.keySet()) {
+            for (var dir : directions) {
+                Cell neighbor = new Cell(cell.x() + dir.dx, cell.y() + dir.dy);
+                if (graph.containsKey(neighbor)) {
+                    graph.get(cell).put(dir, neighbor);
+                }
+            }
+        }
     }
 }
