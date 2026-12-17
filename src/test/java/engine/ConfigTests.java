@@ -8,12 +8,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
 
-class GameConfigTests {
+class ConfigTests {
 
     @ParameterizedTest
     @ValueSource(ints = {2, 3, 4, 6})
     void testValidPlayersQuantity(int players) {
-        GameConfig config = new GameConfig(players, 4);
+        Config config = new Config(players, 4);
         Assertions.assertEquals(players, config.playersQuantity());
         Assertions.assertEquals(4, config.hexagonRadius());
     }
@@ -21,22 +21,22 @@ class GameConfigTests {
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 5, 7, -1})
     void testInvalidPlayersQuantity(int players) {
-        GameConfigException ex = Assertions.assertThrows(GameConfigException.class,
-                () -> new GameConfig(players, 4));
-        Assertions.assertEquals(GameConfigExceptionReasons.ILLEGAL_PLAYERS_QUANTITY, ex.getReason());
+        ConfigException ex = Assertions.assertThrows(ConfigException.class,
+                () -> new Config(players, 4));
+        Assertions.assertEquals(ConfigExceptionReasons.ILLEGAL_PLAYERS_QUANTITY, ex.getReason());
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1, -5})
     void testInvalidHexagonRadius(int radius) {
-        GameConfigException ex = Assertions.assertThrows(GameConfigException.class,
-                () -> new GameConfig(2, radius));
-        Assertions.assertEquals(GameConfigExceptionReasons.ILLEGAL_HEXAGON_RADIUS, ex.getReason());
+        ConfigException ex = Assertions.assertThrows(ConfigException.class,
+                () -> new Config(2, radius));
+        Assertions.assertEquals(ConfigExceptionReasons.ILLEGAL_HEXAGON_RADIUS, ex.getReason());
     }
 
     @Test
     void testMinimalValidRadius() {
-        GameConfig config = new GameConfig(2, 1);
+        Config config = new Config(2, 1);
         Assertions.assertEquals(1, config.hexagonRadius());
     }
 
@@ -46,7 +46,7 @@ class GameConfigTests {
                 Players.PLAYER_1, BotIntelligence.POTATO,
                 Players.PLAYER_2, BotIntelligence.SKYNET
         );
-        GameConfig config = new GameConfig(2, 4, bots);
+        Config config = new Config(2, 4, bots);
 
         Assertions.assertEquals(bots, config.bots());
     }
@@ -59,8 +59,8 @@ class GameConfigTests {
                 Players.PLAYER_3, BotIntelligence.SKYNET
         );
 
-        GameConfigException ex = Assertions.assertThrows(GameConfigException.class,
-                () -> new GameConfig(2, 4, bots));
-        Assertions.assertEquals(GameConfigExceptionReasons.ILLEGAL_BOTS_QUANTITY, ex.getReason());
+        ConfigException ex = Assertions.assertThrows(ConfigException.class,
+                () -> new Config(2, 4, bots));
+        Assertions.assertEquals(ConfigExceptionReasons.ILLEGAL_BOTS_QUANTITY, ex.getReason());
     }
 }

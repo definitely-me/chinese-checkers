@@ -7,14 +7,14 @@ import domain.Players;
 import java.util.Map;
 import java.util.Optional;
 
-public class GameSession {
+public class Session {
 
-    private final GameEngine engine;
+    private final Engine engine;
     private final Map<Players, Bot> bots;
 
-    public GameSession(GameConfig config) {
-        GameSetup setup = GameSetupFactory.setup(config);
-        this.engine = new GameEngine(setup);
+    public Session(Config config) {
+        Setup setup = SetupFactory.setup(config);
+        this.engine = new Engine(setup);
         this.bots = setup.bots();
     }
 
@@ -41,7 +41,7 @@ public class GameSession {
         return engine.getSnapshot();
     }
 
-    public GameSetup getSetup() {
+    public Setup getSetup() {
         return engine.getSetup();
     }
 }

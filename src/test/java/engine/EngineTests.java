@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-class GameEngineTests {
+class EngineTests {
 
     private static final int HEXAGON_RADIUS = 4;
     private static final Cell CENTER_EMPTY_CELL = new Cell(0, 0);
@@ -34,8 +34,8 @@ class GameEngineTests {
     private static final Cell WIN_ENTRY_TARGET = new Cell(1, -5);
     private static final Cell WIN_BEFORE_ENTRY = new Cell(1, -4);
 
-    private GameSetup setup;
-    private GameEngine engine;
+    private Setup setup;
+    private Engine engine;
 
     @BeforeEach
     void setUp() {
@@ -68,8 +68,8 @@ class GameEngineTests {
                 Players.PLAYER_2, p2Cells
         ));
 
-        this.setup = new GameSetup(playerSetups, board, List.of(Players.PLAYER_1, Players.PLAYER_2), 0);
-        this.engine = new GameEngine(this.setup);
+        this.setup = new Setup(playerSetups, board, List.of(Players.PLAYER_1, Players.PLAYER_2), 0);
+        this.engine = new Engine(this.setup);
     }
 
     @Test
@@ -83,34 +83,34 @@ class GameEngineTests {
                 .iterator()
                 .next();
 
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
+        EngineException ex = Assertions.assertThrows(EngineException.class,
                 () -> engine.move(player1Cell, foreignRayCell));
-        Assertions.assertEquals(GameEngineExceptionReasons.NOT_YOUR_RAY, ex.getReason());
+        Assertions.assertEquals(EngineExceptionReasons.NOT_YOUR_RAY, ex.getReason());
     }
 
     @Test
     void testMoveNotYourPiece() {
         Cell player2Cell = setup.playerSetups().get(Players.PLAYER_2).cells().iterator().next();
 
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
+        EngineException ex = Assertions.assertThrows(EngineException.class,
                 () -> engine.move(player2Cell, CENTER_EMPTY_CELL));
-        Assertions.assertEquals(GameEngineExceptionReasons.NOT_YOUR_PIECE, ex.getReason());
+        Assertions.assertEquals(EngineExceptionReasons.NOT_YOUR_PIECE, ex.getReason());
     }
 
     @Test
     void testCannotMove() {
         Cell player1Cell = setup.playerSetups().get(Players.PLAYER_1).cells().iterator().next();
 
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
+        EngineException ex = Assertions.assertThrows(EngineException.class,
                 () -> engine.move(player1Cell, CENTER_EMPTY_CELL));
-        Assertions.assertEquals(GameEngineExceptionReasons.CANNOT_MOVE, ex.getReason());
+        Assertions.assertEquals(EngineExceptionReasons.CANNOT_MOVE, ex.getReason());
     }
 
     @Test
     void testMoveEmptySrc() {
-        GameEngineException ex = Assertions.assertThrows(GameEngineException.class,
+        EngineException ex = Assertions.assertThrows(EngineException.class,
                 () -> engine.move(CENTER_EMPTY_CELL, CENTER_NEIGHBOUR_CELL));
-        Assertions.assertEquals(GameEngineExceptionReasons.NO_PLAYER_ON_SRC, ex.getReason());
+        Assertions.assertEquals(EngineExceptionReasons.NO_PLAYER_ON_SRC, ex.getReason());
     }
 
     @Test
@@ -155,14 +155,14 @@ class GameEngineTests {
     @Test
     void testSnapshotIsolationAndRestore() {
         Assertions.assertEquals(Optional.empty(), engine.move(P1_STEP_START, P1_STEP_TRG));
-        GameSetup snapshot = engine.getSetup();
+        Setup snapshot = engine.getSetup();
 
         Assertions.assertEquals(Optional.empty(), engine.move(P2_STEP_START, P2_STEP_TRG));
         Board snapshotBoard = snapshot.board();
         Assertions.assertEquals(Optional.of(Players.PLAYER_2), snapshotBoard.getPlayerFromCell(P2_STEP_START));
         Assertions.assertTrue(snapshotBoard.getPlayerFromCell(P2_STEP_TRG).isEmpty());
 
-        GameEngine restored = new GameEngine(snapshot);
+        Engine restored = new Engine(snapshot);
         Assertions.assertEquals(Optional.empty(), restored.move(P2_STEP_START, P2_STEP_TRG));
         Board restoredBoard = restored.getSetup().board();
         Assertions.assertTrue(restoredBoard.getPlayerFromCell(P2_STEP_START).isEmpty());

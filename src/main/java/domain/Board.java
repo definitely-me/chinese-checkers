@@ -82,7 +82,8 @@ public class Board {
     }
 
     public Map<Players, Set<Cell>> getPlayersCells() {
-        return playerToCells.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
+        return playerToCells.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 
     public Set<Cell> getNeighbours(Cell cell) {
@@ -110,5 +111,4 @@ public class Board {
     public Cell getAdamCell() {
         return graph.getAdamCell();
     }
-
 }

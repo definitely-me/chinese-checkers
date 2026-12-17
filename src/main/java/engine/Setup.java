@@ -8,26 +8,31 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public final class GameSetup {
+public final class Setup {
     private final Map<Players, PlayerSetup> playerSetups;
     private final Board board;
     private final List<Players> turnOrder;
     private final int currentPlayerIndex;
     private final Map<Players, Bot> bots;
 
-    GameSetup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder) {
+    Setup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder) {
         this(playerSetups, board, turnOrder, 0, new HashMap<>());
     }
 
-    GameSetup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder, int currentPlayerIndex) {
+    Setup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder, int currentPlayerIndex) {
         this(playerSetups, board, turnOrder, currentPlayerIndex, new HashMap<>());
     }
 
-    GameSetup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder, Map<Players, Bot> bots) {
+    Setup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder, Map<Players, Bot> bots) {
         this(playerSetups, board, turnOrder, 0, bots);
     }
 
-    GameSetup(Map<Players, PlayerSetup> playerSetups, Board board, List<Players> turnOrder, int currentPlayerIndex, Map<Players, Bot> bots) {
+    Setup(
+            Map<Players, PlayerSetup> playerSetups,
+            Board board,
+            List<Players> turnOrder,
+            int currentPlayerIndex,
+            Map<Players, Bot> bots) {
         Objects.requireNonNull(playerSetups);
         Objects.requireNonNull(board);
         Objects.requireNonNull(turnOrder);

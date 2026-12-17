@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-class GameSetupTests {
+class SetupTests {
 
     final int HEXAGON_RADIUS = 4;
     final int CHECKERS_FOR_PLAYER = 10;
@@ -20,8 +20,8 @@ class GameSetupTests {
     @ParameterizedTest
     @ValueSource(ints = {2, 3, 4, 6})
     void testGameSetup(int playersQuantity) {
-        GameConfig config = new GameConfig(playersQuantity, HEXAGON_RADIUS);
-        GameSetup setup = GameSetupFactory.setup(config);
+        Config config = new Config(playersQuantity, HEXAGON_RADIUS);
+        Setup setup = SetupFactory.setup(config);
 
         int expectedCheckersQuantity = playersQuantity * CHECKERS_FOR_PLAYER;
         Map<Players, PlayerSetup> playerSetups = setup.playerSetups();

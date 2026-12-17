@@ -24,7 +24,9 @@ class Graph {
     }
 
     static List<Set<Cell>> getEquilateralTriangles(int hexagonRadius) {
-        return generateEquilateralTrianglesData(hexagonRadius).stream().map(Graph::generateEquilateralTriangle).toList();
+        return generateEquilateralTrianglesData(hexagonRadius).stream()
+                .map(Graph::generateEquilateralTriangle)
+                .toList();
     }
 
     private static List<Cell[]> generateEquilateralTrianglesData(int hexagonRadius) {
@@ -51,7 +53,9 @@ class Graph {
         Cell vec1 = Cell.diff(top, base1);
         Cell vec2 = Cell.diff(top, base2);
         Cell vecBetween = Cell.diff(base2, base1);
-        int max_dy = IntStream.of(Math.abs(vec1.y()), Math.abs(vec2.y()), Math.abs(vecBetween.y())).max().getAsInt();
+        int max_dy = IntStream.of(Math.abs(vec1.y()), Math.abs(vec2.y()), Math.abs(vecBetween.y()))
+                .max()
+                .getAsInt();
 
         vec1 = Cell.normalizeDiff(top, base1);
         vec2 = Cell.normalizeDiff(top, base2);

@@ -7,7 +7,7 @@ import domain.Players;
 import java.util.*;
 import java.util.stream.Collectors;
 
-class GameEngine {
+class Engine {
 
     private final Board board;
     private final List<Players> turnOrder;
@@ -17,8 +17,7 @@ class GameEngine {
     private int currentPlayerIndex;
     private Players currentPlayer;
 
-
-    GameEngine(GameSetup gameSetup) {
+    Engine(Setup gameSetup) {
         this.board = gameSetup.board();
         this.turnOrder = gameSetup.turnOrder();
         this.playerSetups = gameSetup.playerSetups();
@@ -36,7 +35,10 @@ class GameEngine {
         Cell middle = new Cell(src.x() + normalizedVector.x(), src.y() + normalizedVector.y());
         Cell jumpTarget = new Cell(src.x() + 2 * normalizedVector.x(), src.y() + 2 * normalizedVector.y());
 
-        return jumpTarget.equals(trg) && board.getNeighbours(src).contains(middle) && board.getPlayerFromCell(middle).isPresent() && board.getPlayerFromCell(trg).isEmpty();
+        return jumpTarget.equals(trg)
+                && board.getNeighbours(src).contains(middle)
+                && board.getPlayerFromCell(middle).isPresent()
+                && board.getPlayerFromCell(trg).isEmpty();
     }
 
     private static Set<Cell> getJumpPaths(Cell cell, Board board) {
@@ -49,7 +51,9 @@ class GameEngine {
             Cell current = queue.poll();
             visited.add(current);
             Set<Cell> neighbours = board.getSecondOrderNeighbours(current);
-            Set<Cell> atomicPaths = neighbours.stream().filter(n -> canJump(current, n, board) && !visited.contains(n)).collect(Collectors.toUnmodifiableSet());
+            Set<Cell> atomicPaths = neighbours.stream()
+                    .filter(n -> canJump(current, n, board) && !visited.contains(n))
+                    .collect(Collectors.toUnmodifiableSet());
             paths.addAll(atomicPaths);
             queue.addAll(atomicPaths);
         }
@@ -57,20 +61,23 @@ class GameEngine {
     }
 
     private static boolean isForeignRay(Cell trg, PlayerSetup setup, Set<Cell> rays) {
-        return rays.contains(trg) && !setup.cells().contains(trg) && !setup.targetCells().contains(trg);
+        return rays.contains(trg)
+                && !setup.cells().contains(trg)
+                && !setup.targetCells().contains(trg);
     }
 
-    private static boolean checkTargetRules(Cell trg, Board board, PlayerSetup setup, Set<Cell> rays, boolean throwing) {
+    private static boolean checkTargetRules(
+            Cell trg, Board board, PlayerSetup setup, Set<Cell> rays, boolean throwing) {
         if (isForeignRay(trg, setup, rays)) {
             if (throwing) {
-                throw new GameEngineException(GameEngineExceptionReasons.NOT_YOUR_RAY, trg.toString());
+                throw new EngineException(EngineExceptionReasons.NOT_YOUR_RAY, trg.toString());
             }
             return false;
         }
 
         if (board.getPlayerFromCell(trg).isPresent()) {
             if (throwing) {
-                throw new GameEngineException(GameEngineExceptionReasons.TRG_ALREADY_OCCUPIED, trg.toString());
+                throw new EngineException(EngineExceptionReasons.TRG_ALREADY_OCCUPIED, trg.toString());
             }
             return false;
         }
@@ -96,7 +103,8 @@ class GameEngine {
         return availablePaths;
     }
 
-    private static Map<Cell, Set<Cell>> getAvailablePaths(Players player, Board board, PlayerSetup setup, Set<Cell> rays) {
+    private static Map<Cell, Set<Cell>> getAvailablePaths(
+            Players player, Board board, PlayerSetup setup, Set<Cell> rays) {
         Map<Cell, Set<Cell>> availablePaths = new HashMap<>();
         for (var cell : board.getCellsFromPlayer(player)) {
             availablePaths.put(cell, getAvailablePaths(cell, board, setup, rays));
@@ -135,18 +143,18 @@ class GameEngine {
 
         Optional<Players> pieceOwner = board.getPlayerFromCell(src);
         if (pieceOwner.isEmpty()) {
-            throw new GameEngineException(GameEngineExceptionReasons.NO_PLAYER_ON_SRC, src.toString());
+            throw new EngineException(EngineExceptionReasons.NO_PLAYER_ON_SRC, src.toString());
         }
 
         if (!pieceOwner.get().equals(currentPlayer)) {
-            throw new GameEngineException(GameEngineExceptionReasons.NOT_YOUR_PIECE, src + trg.toString());
+            throw new EngineException(EngineExceptionReasons.NOT_YOUR_PIECE, src + trg.toString());
         }
 
         PlayerSetup setup = playerSetups.get(currentPlayer);
         checkTargetRules(trg, board, setup, rays, true);
 
         if (!board.getNeighbours(src).contains(trg) && !getJumpPaths(src, board).contains(trg)) {
-            throw new GameEngineException(GameEngineExceptionReasons.CANNOT_MOVE, "src: " + src + " trg: " + trg);
+            throw new EngineException(EngineExceptionReasons.CANNOT_MOVE, "src: " + src + " trg: " + trg);
         }
 
         board.move(currentPlayer, src, trg);
@@ -160,12 +168,11 @@ class GameEngine {
         return new Snapshot(board.getHexagonRadius(), currentPlayer, turnOrder, playerSetups, getAvailablePaths());
     }
 
-    GameSetup getSetup() {
-        return new GameSetup(playerSetups, board, turnOrder, currentPlayerIndex);
+    Setup getSetup() {
+        return new Setup(playerSetups, board, turnOrder, currentPlayerIndex);
     }
 
     Players getCurrentPlayer() {
         return currentPlayer;
     }
-
 }
