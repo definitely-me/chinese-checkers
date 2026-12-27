@@ -1,10 +1,13 @@
 package engine;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import domain.Cell;
 import domain.Players;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -13,70 +16,94 @@ public final class Snapshot {
     private final int hexagonRadius;
     private final Players currentPlayer;
     private final List<Players> turnOrder;
-    private final Set<Players> bots;
+    private final Map<Players, BotIntelligence> bots;
     private final Map<Players, PlayerSetup> playersSetups;
-    private final Map<Cell, Set<Cell>> availablePaths;
+    private final Map<Players, Set<Cell>> playerToCells;
+    private final List<AvailablePath> availablePaths;
+    private final Players winner;
 
     Snapshot(
             int hexagonRadius,
             Players currentPlayer,
             List<Players> turnOrder,
             Map<Players, PlayerSetup> playersSetups,
-            Map<Cell, Set<Cell>> availablePaths) {
-        this(hexagonRadius, currentPlayer, turnOrder, Set.of(), playersSetups, availablePaths);
+            Map<Players, Set<Cell>> playerToCells,
+            List<AvailablePath> availablePaths,
+            Players winner) {
+        this(hexagonRadius, currentPlayer, turnOrder, Map.of(), playersSetups, playerToCells, availablePaths, winner);
     }
 
-    Snapshot(Snapshot snapshot, Set<Players> bots) {
+    Snapshot(Snapshot snapshot, Map<Players, BotIntelligence> bots) {
         this(
                 snapshot.hexagonRadius,
                 snapshot.currentPlayer,
                 snapshot.turnOrder,
                 bots,
                 snapshot.playersSetups,
-                snapshot.availablePaths);
+                snapshot.playerToCells,
+                snapshot.availablePaths,
+                snapshot.winner);
     }
 
+    @JsonCreator
     Snapshot(
-            int hexagonRadius,
-            Players currentPlayer,
-            List<Players> turnOrder,
-            Set<Players> bots,
-            Map<Players, PlayerSetup> playersSetups,
-            Map<Cell, Set<Cell>> availablePaths) {
+            @JsonProperty("hexagonRadius") int hexagonRadius,
+            @JsonProperty("currentPlayer") Players currentPlayer,
+            @JsonProperty("turnOrder") List<Players> turnOrder,
+            @JsonProperty("bots") Map<Players, BotIntelligence> bots,
+            @JsonProperty("playersSetups") Map<Players, PlayerSetup> playersSetups,
+            @JsonProperty("playerToCells") Map<Players, Set<Cell>> playerToCells,
+            @JsonProperty("availablePaths") List<AvailablePath> availablePaths,
+            @JsonProperty("winner") Players winner) {
+        Objects.requireNonNull(currentPlayer);
+        Objects.requireNonNull(playerToCells);
+        Objects.requireNonNull(bots);
+        Objects.requireNonNull(playersSetups);
+
         this.hexagonRadius = hexagonRadius;
         this.currentPlayer = currentPlayer;
         this.turnOrder = List.copyOf(turnOrder);
-        this.bots = Set.copyOf(bots);
+        this.bots = Map.copyOf(bots);
         this.playersSetups = Map.copyOf(playersSetups);
-        this.availablePaths = Map.copyOf(availablePaths);
+        this.playerToCells = copyCellsMap(playerToCells);
+        this.availablePaths = availablePaths == null ? List.of() : List.copyOf(availablePaths);
+        this.winner = winner;
     }
 
-    int getHexagonRadius() {
+    private static <K> Map<K, Set<Cell>> copyCellsMap(Map<K, Set<Cell>> source) {
+        return source.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> Set.copyOf(e.getValue())));
+    }
+
+    public int getHexagonRadius() {
         return hexagonRadius;
     }
 
-    Players getCurrentPlayer() {
+    public Players getCurrentPlayer() {
         return currentPlayer;
     }
 
-    List<Players> getTurnOrder() {
+    public List<Players> getTurnOrder() {
         return turnOrder;
     }
 
-    Set<Players> getBots() {
+    public Map<Players, BotIntelligence> getBots() {
         return bots;
     }
 
-    Map<Players, PlayerSetup> getPlayersSetups() {
+    public Map<Players, PlayerSetup> getPlayersSetups() {
         return playersSetups;
     }
 
-    Map<Cell, Set<Cell>> getAvailablePaths() {
+    public Map<Players, Set<Cell>> getPlayerToCells() {
+        return playerToCells;
+    }
+
+    public List<AvailablePath> getAvailablePaths() {
         return availablePaths;
     }
 
-    private Map<Cell, Set<Cell>> copyCellsMap(Map<Cell, Set<Cell>> source) {
-        return source.entrySet().stream()
-                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
+    public Players getWinner() {
+        return winner;
     }
 }

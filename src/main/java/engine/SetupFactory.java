@@ -5,6 +5,7 @@ import domain.Cell;
 import domain.Players;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 class SetupFactory {
 
@@ -13,13 +14,14 @@ class SetupFactory {
 
     private SetupFactory() {}
 
-    static Setup setup(Config config) {
+    static Setup fromConfig(Config config) {
         Objects.requireNonNull(config);
 
         List<Set<Cell>> equilateralTriangles = Board.getRays(config.hexagonRadius());
-        List<Integer> activeRays = RAY_INDEXES.get(config.playersQuantity());
+        int playersQuantity = config.playersQuantity();
+        List<Integer> activeRays = RAY_INDEXES.get(playersQuantity);
         Players[] players = Players.values();
-        Map<Players, BotIntelligence> bots = config.bots();
+        List<BotIntelligence> bots = config.bots();
 
         Map<Players, Set<Cell>> startCells = new HashMap<>();
         List<Players> turnOrder = new ArrayList<>(activeRays.size());
@@ -45,10 +47,25 @@ class SetupFactory {
         }
 
         Map<Players, Bot> botsMap = new HashMap<>();
-        bots.forEach((player, intelligence) -> botsMap.put(player, new Bot(intelligence, player)));
+        int botIndex = playersQuantity - bots.size();
+        for (int i = 0; i < bots.size(); i++) {
+            botsMap.put(players[i + botIndex], new Bot(bots.get(i), players[i + botIndex]));
+        }
 
         Board board = new Board(config.hexagonRadius(), startCells);
         return new Setup(playersSetups, board, turnOrder, botsMap);
+    }
+
+    static Setup fromSnapshot(Snapshot snapshot) {
+        Objects.requireNonNull(snapshot);
+
+        List<Players> turnOrder = snapshot.getTurnOrder();
+        int currentPlayerIndex = turnOrder.indexOf(snapshot.getCurrentPlayer());
+        Board board = new Board(snapshot.getHexagonRadius(), snapshot.getPlayerToCells());
+        Map<Players, Bot> bots = snapshot.getBots().entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> new Bot(e.getValue(), e.getKey())));
+
+        return new Setup(snapshot.getPlayersSetups(), board, turnOrder, currentPlayerIndex, bots, snapshot.getWinner());
     }
 
     private static int getMirrorRay(int ray, int raysCount) {

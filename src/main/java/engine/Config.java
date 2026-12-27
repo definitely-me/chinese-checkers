@@ -1,14 +1,16 @@
 package engine;
 
-import domain.Players;
+import exception.ConfigException;
+import exception.ConfigExceptionReasons;
 
-import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 
-public record Config(int playersQuantity, int hexagonRadius, Map<Players, BotIntelligence> bots) {
+public record Config(int playersQuantity, int hexagonRadius, List<BotIntelligence> bots) {
 
     public Config {
         Objects.requireNonNull(bots);
+        int meatQuantity = playersQuantity - bots.size();
 
         if (playersQuantity < 2 || playersQuantity == 5 || playersQuantity > 6) {
             throw new ConfigException(ConfigExceptionReasons.ILLEGAL_PLAYERS_QUANTITY, String.valueOf(playersQuantity));
@@ -18,15 +20,15 @@ public record Config(int playersQuantity, int hexagonRadius, Map<Players, BotInt
             throw new ConfigException(ConfigExceptionReasons.ILLEGAL_HEXAGON_RADIUS, String.valueOf(hexagonRadius));
         }
 
-        if (bots.size() > playersQuantity) {
+        if (meatQuantity < 0) {
             throw new ConfigException(
                     ConfigExceptionReasons.ILLEGAL_BOTS_QUANTITY, playersQuantity + " " + bots.size());
         }
 
-        bots = Map.copyOf(bots);
+        bots = List.copyOf(bots);
     }
 
     public Config(int playersQuantity, int hexagonRadius) {
-        this(playersQuantity, hexagonRadius, Map.of());
+        this(playersQuantity, hexagonRadius, List.of());
     }
 }

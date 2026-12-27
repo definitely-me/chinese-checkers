@@ -2,7 +2,10 @@ package engine;
 
 import domain.Board;
 import domain.Cell;
+import domain.Move;
 import domain.Players;
+import exception.EngineException;
+import exception.EngineExceptionReasons;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -16,6 +19,7 @@ class Engine {
 
     private int currentPlayerIndex;
     private Players currentPlayer;
+    private Players winner;
 
     Engine(Setup gameSetup) {
         this.board = gameSetup.board();
@@ -24,6 +28,7 @@ class Engine {
         this.currentPlayerIndex = gameSetup.currentPlayerIndex();
         this.currentPlayer = turnOrder.get(currentPlayerIndex);
         this.rays = getAllRays(board);
+        this.winner = gameSetup.winner();
     }
 
     static Set<Cell> getAllRays(Board board) {
@@ -103,11 +108,11 @@ class Engine {
         return availablePaths;
     }
 
-    private static Map<Cell, Set<Cell>> getAvailablePaths(
+    private static List<AvailablePath> getAvailablePaths(
             Players player, Board board, PlayerSetup setup, Set<Cell> rays) {
-        Map<Cell, Set<Cell>> availablePaths = new HashMap<>();
+        List<AvailablePath> availablePaths = new ArrayList<>();
         for (var cell : board.getCellsFromPlayer(player)) {
-            availablePaths.put(cell, getAvailablePaths(cell, board, setup, rays));
+            availablePaths.add(new AvailablePath(cell, getAvailablePaths(cell, board, setup, rays)));
         }
         return availablePaths;
     }
@@ -130,16 +135,23 @@ class Engine {
                 defeatCellsCnt++;
             }
         }
-        return defeatCellsCnt > 0 ? Optional.of(player) : Optional.empty();
+        if (defeatCellsCnt > 0) {
+            winner = player;
+            return Optional.of(player);
+        } else {
+            return Optional.empty();
+        }
     }
 
-    private Map<Cell, Set<Cell>> getAvailablePaths() {
-        return getAvailablePaths(currentPlayer, board, playerSetups.get(currentPlayer), rays);
+    List<AvailablePath> getAvailablePaths(Players player) {
+        return getAvailablePaths(player, board, playerSetups.get(currentPlayer), rays);
     }
 
     Optional<Players> move(Cell src, Cell trg) {
         Objects.requireNonNull(src);
         Objects.requireNonNull(trg);
+
+        if (winner != null) return Optional.of(winner);
 
         Optional<Players> pieceOwner = board.getPlayerFromCell(src);
         if (pieceOwner.isEmpty()) {
@@ -164,15 +176,31 @@ class Engine {
         return decideWinner(prevPlayer);
     }
 
+    Optional<Players> move(Move move) {
+        Objects.requireNonNull(move);
+        return move(move.src(), move.trg());
+    }
+
     Snapshot getSnapshot() {
-        return new Snapshot(board.getHexagonRadius(), currentPlayer, turnOrder, playerSetups, getAvailablePaths());
+        return new Snapshot(
+                board.getHexagonRadius(),
+                currentPlayer,
+                turnOrder,
+                playerSetups,
+                board.getPlayersCells(),
+                getAvailablePaths(currentPlayer),
+                winner);
     }
 
     Setup getSetup() {
-        return new Setup(playerSetups, board, turnOrder, currentPlayerIndex);
+        return new Setup(playerSetups, board, turnOrder, currentPlayerIndex, Map.of(), winner);
     }
 
     Players getCurrentPlayer() {
         return currentPlayer;
+    }
+
+    Optional<Players> getWinner() {
+        return Optional.ofNullable(winner);
     }
 }

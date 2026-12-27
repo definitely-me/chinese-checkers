@@ -4,7 +4,7 @@ import domain.Cell;
 
 import java.util.Objects;
 
-record ScoredCell(Cell cell, int score) implements Comparable<ScoredCell> {
+record ScoredCell(Cell cell, double score) implements Comparable<ScoredCell> {
 
     ScoredCell {
         Objects.requireNonNull(cell);
@@ -12,6 +12,6 @@ record ScoredCell(Cell cell, int score) implements Comparable<ScoredCell> {
 
     @Override
     public int compareTo(ScoredCell scoredCell) {
-        return Integer.compare(this.score, scoredCell.score);
+        return Double.compare(this.score, scoredCell.score);
     }
 }

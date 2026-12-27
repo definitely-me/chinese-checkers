@@ -7,7 +7,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-@AnalyzeClasses(packages = {"domain", "engine"}, importOptions = ImportOption.DoNotIncludeTests.class)
+@AnalyzeClasses(packages = {"domain", "engine", "exception", "app"}, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTests {
 
     @ArchTest
@@ -16,9 +16,15 @@ class ArchitectureTests {
                     .should().onlyDependOnClassesThat().resideInAnyPackage("domain..", "java..");
 
     @ArchTest
+    static final ArchRule exceptionShouldOnlyDependOnExceptionAndJava =
+            classes().that().resideInAPackage("exception..")
+                    .should().onlyDependOnClassesThat().resideInAnyPackage("exception..", "java..");
+
+    @ArchTest
     static final ArchRule engineShouldOnlyDependOnEngineDomainAndJava =
             classes().that().resideInAPackage("engine..")
-                    .should().onlyDependOnClassesThat().resideInAnyPackage("engine..", "domain..", "java..");
+                    .should().onlyDependOnClassesThat()
+                    .resideInAnyPackage("engine..", "domain..", "exception..", "com.fasterxml.jackson.annotation..", "java..");
 
     @ArchTest
     static final ArchRule domainShouldNotDependOnEngine =

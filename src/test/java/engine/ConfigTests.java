@@ -1,12 +1,15 @@
 package engine;
 
-import domain.Players;
+import exception.ConfigException;
+import exception.ConfigExceptionReasons;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 class ConfigTests {
 
@@ -42,25 +45,42 @@ class ConfigTests {
 
     @Test
     void testValidBotsConfig() {
-        Map<Players, BotIntelligence> bots = Map.of(
-                Players.PLAYER_1, BotIntelligence.POTATO,
-                Players.PLAYER_2, BotIntelligence.SKYNET
-        );
+        List<BotIntelligence> bots = new ArrayList<>(List.of(BotIntelligence.POTATO, BotIntelligence.SKYNET));
         Config config = new Config(2, 4, bots);
+        bots.clear();
+
+        Assertions.assertEquals(List.of(BotIntelligence.POTATO, BotIntelligence.SKYNET), config.bots());
+    }
+
+    @Test
+    void testPartialBotsConfig() {
+        List<BotIntelligence> bots = List.of(BotIntelligence.SMARTASS);
+        Config config = new Config(3, 4, bots);
 
         Assertions.assertEquals(bots, config.bots());
     }
 
     @Test
     void testInvalidBotsQuantity() {
-        Map<Players, BotIntelligence> bots = Map.of(
-                Players.PLAYER_1, BotIntelligence.POTATO,
-                Players.PLAYER_2, BotIntelligence.SMARTASS,
-                Players.PLAYER_3, BotIntelligence.SKYNET
+        List<BotIntelligence> bots = List.of(
+                BotIntelligence.POTATO,
+                BotIntelligence.SMARTASS,
+                BotIntelligence.SKYNET
         );
 
         ConfigException ex = Assertions.assertThrows(ConfigException.class,
                 () -> new Config(2, 4, bots));
         Assertions.assertEquals(ConfigExceptionReasons.ILLEGAL_BOTS_QUANTITY, ex.getReason());
+    }
+
+    @Test
+    void testNullBotsList() {
+        Assertions.assertThrows(NullPointerException.class, () -> new Config(2, 4, null));
+    }
+
+    @Test
+    void testNullBotElement() {
+        List<BotIntelligence> bots = Arrays.asList(BotIntelligence.POTATO, null);
+        Assertions.assertThrows(NullPointerException.class, () -> new Config(2, 4, bots));
     }
 }

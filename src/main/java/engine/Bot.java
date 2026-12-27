@@ -1,13 +1,28 @@
 package engine;
 
-import domain.Board;
-import domain.Cell;
-import domain.Move;
-import domain.Players;
+import domain.*;
 
 import java.util.*;
 
-record Bot(BotIntelligence intelligence, Players player) {
+class Bot {
+
+    private final BotIntelligence intelligence;
+    private final Players player;
+    private final Map<UndirectedMove, Integer> movesTimeline = new HashMap<>();
+    private int time = 0;
+
+    Bot(BotIntelligence intelligence, Players player) {
+        this.intelligence = intelligence;
+        this.player = player;
+    }
+
+    public BotIntelligence intelligence() {
+        return intelligence;
+    }
+
+    public Players player() {
+        return player;
+    }
 
     Move move(Setup setup) {
         Board board = setup.board();
@@ -20,62 +35,88 @@ record Bot(BotIntelligence intelligence, Players player) {
 
         for (var src : botCells) {
             Set<Cell> availablePaths = Engine.getAvailablePaths(src, board, playerSetup, allRays);
-            Map<Cell, Integer> trgScores = new HashMap<>();
+            Map<Cell, Double> trgScores = new HashMap<>();
 
             if (availablePaths.isEmpty()) continue;
 
             for (var trg : availablePaths) {
-                trgScores.put(trg, getScore(src, trg, farthestInRay));
+                trgScores.put(trg, getScore(src, trg, farthestInRay, target));
                 Move move = new Move(src, trg);
                 board.move(player, move);
-                trgScores.merge(trg, getScoreR(trg, farthestInRay, board, allRays, playerSetup, 1, 2), Integer::sum);
+                trgScores.merge(trg, intelligence.futureConfidence * getScoreR(farthestInRay, board, allRays, playerSetup, 1, 2), Double::sum);
                 board.move(player, move.reverse());
             }
 
-            Map.Entry<Cell, Integer> bestEntry = trgScores.entrySet().stream()
-                    .max(Comparator.comparingInt(Map.Entry::getValue))
+            Map.Entry<Cell, Double> bestEntry = trgScores.entrySet().stream()
+                    .max(Comparator.comparingDouble(Map.Entry::getValue))
                     .orElseThrow();
 
             scores.put(src, new ScoredCell(bestEntry.getKey(), bestEntry.getValue()));
         }
 
         Map.Entry<Cell, ScoredCell> bestEntry = scores.entrySet().stream()
-                .max(Map.Entry.comparingByValue(Comparator.comparingInt(ScoredCell::score)))
+                .max(Map.Entry.comparingByValue(Comparator.comparingDouble(ScoredCell::score)))
                 .orElseThrow();
-
-        return new Move(bestEntry.getKey(), bestEntry.getValue().cell());
+        Move move = new Move(bestEntry.getKey(), bestEntry.getValue().cell());
+        movesTimeline.put(new UndirectedMove(move), time);
+        time++;
+        return move;
     }
 
-    private int getScoreR(
-            Cell src,
+    private double getScoreR(
             Cell farthestInRay,
             Board board,
             Set<Cell> allRays,
             PlayerSetup playerSetup,
             int currDepth,
-            int currDivisor) {
+            double currDivisor) {
         if (intelligence.searchDepth == currDepth) return 0;
+        if (playerSetup.targetCells().containsAll(board.getCellsFromPlayer(player))) return 1000.0;
 
-        Set<Cell> availablePaths = Engine.getAvailablePaths(src, board, playerSetup, allRays);
+        double additionalScore = Double.NEGATIVE_INFINITY;
 
-        int additionalScore = 0;
-        for (var trg : availablePaths) {
-            additionalScore += getScore(src, trg, farthestInRay);
-            Move move = new Move(src, trg);
-            board.move(player, move);
-            additionalScore +=
-                    getScoreR(trg, farthestInRay, board, allRays, playerSetup, currDepth + 1, currDivisor + 1);
-            board.move(player, move.reverse());
+        for (var trg : board.getCellsFromPlayer(player)) {
+            Set<Cell> availablePaths = Engine.getAvailablePaths(trg, board, playerSetup, allRays);
+            double score = Double.NEGATIVE_INFINITY;
+            for (var trg1 : availablePaths) {
+                score = Math.max(getScore(trg, trg1, farthestInRay, playerSetup.targetCells()), score);
+                Move move = new Move(trg, trg1);
+                board.move(player, move);
+                score = Math.max(
+                        score,
+                        intelligence.futureConfidence * getScoreR(farthestInRay, board, allRays, playerSetup, currDepth + 1, currDivisor + 0));
+                board.move(player, move.reverse());
+            }
+            additionalScore = Math.max(additionalScore, score);
         }
 
-        int divisor = currDivisor * (availablePaths.isEmpty() ? 1 : availablePaths.size());
-        return additionalScore / divisor;
+        return additionalScore;
     }
 
-    private int getScore(Cell src, Cell trg, Cell farthestInRay) {
-        int srcToTrg = hexDistance(src, trg);
+    private double getScore(Cell src, Cell trg, Cell farthestInRay, Set<Cell> targetRay) {
+        int srcToFarthest = (int) (hexDistance(src, farthestInRay) * intelligence.aggro);
         int trgToFarthest = hexDistance(trg, farthestInRay);
-        return srcToTrg - trgToFarthest;
+        int srcToTrg = hexDistance(src, trg);
+        int base = srcToFarthest - trgToFarthest;
+        double additionMult = 1;
+        int cycleBase = -100;
+        UndirectedMove curr = new UndirectedMove(new Move(src, trg));
+        Integer lastTime = movesTimeline.get(curr);
+        double cycleMult = (lastTime == null) ? 0 : customLorentzianFunction(time - lastTime, 2);
+        if (targetRay.contains(trg) && !targetRay.contains(src)) {
+            additionMult = 2;
+        }
+        if (targetRay.contains(src) && !targetRay.contains(trg)) {
+            if (Integer.signum(base) == 1) {
+                additionMult = -200;
+            } else {
+                additionMult = 200;
+            }
+        }
+        if (targetRay.contains(src) && targetRay.contains(trg)) {
+            additionMult = 0.5;
+        }
+        return base * additionMult + cycleBase * cycleMult;
     }
 
     private int hexDistance(Cell a, Cell b) {
@@ -84,6 +125,10 @@ record Bot(BotIntelligence intelligence, Players player) {
         int dx = a.x() - b.x();
         int dy = a.y() - b.y();
         return Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dx + dy)));
+    }
+
+    private double customLorentzianFunction(double x, double halfWidth) {
+        return x == 0 ? 0 : 1 / ((1 + ((x - 1) / halfWidth) * ((x - 1) / halfWidth)));
     }
 
     private Cell getFarthestInRay(Set<Cell> target, Board board) {

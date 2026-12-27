@@ -1,6 +1,6 @@
-package engine;
+package exception;
 
-public enum EngineExceptionReasons {
+public enum EngineExceptionReasons implements Reasonable {
     NO_PLAYER_ON_SRC("Selected source cell has no player piece"),
     NOT_YOUR_PIECE("Selected piece belongs to another player"),
     CANNOT_MOVE("Unreachable trg cell from src cell"),

@@ -3,6 +3,8 @@ package engine;
 import domain.Board;
 import domain.Cell;
 import domain.Players;
+import exception.EngineException;
+import exception.EngineExceptionReasons;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,7 +70,7 @@ class EngineTests {
                 Players.PLAYER_2, p2Cells
         ));
 
-        this.setup = new Setup(playerSetups, board, List.of(Players.PLAYER_1, Players.PLAYER_2), 0);
+        this.setup = new Setup(playerSetups, board, List.of(Players.PLAYER_1, Players.PLAYER_2), 0, Map.of(), null);
         this.engine = new Engine(this.setup);
     }
 

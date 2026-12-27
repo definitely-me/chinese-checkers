@@ -21,7 +21,7 @@ class SetupTests {
     @ValueSource(ints = {2, 3, 4, 6})
     void testGameSetup(int playersQuantity) {
         Config config = new Config(playersQuantity, HEXAGON_RADIUS);
-        Setup setup = SetupFactory.setup(config);
+        Setup setup = SetupFactory.fromConfig(config);
 
         int expectedCheckersQuantity = playersQuantity * CHECKERS_FOR_PLAYER;
         Map<Players, PlayerSetup> playerSetups = setup.playerSetups();
@@ -39,7 +39,7 @@ class SetupTests {
 
             Set<Cell> playerCells = board.getCellsFromPlayer(player);
 
-            // cells on board are the same as required by the setup
+            // cells on board are the same as required by the fromConfig
             Assertions.assertEquals(playerSetups.get(player).cells(), playerCells);
 
             // player is not a target for themselves

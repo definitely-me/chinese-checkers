@@ -5,9 +5,9 @@ import domain.Cell;
 import java.util.Objects;
 import java.util.Set;
 
-record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
+public record PlayerSetup(Set<Cell> cells, Set<Cell> targetCells) {
 
-    PlayerSetup {
+    public PlayerSetup {
         Objects.requireNonNull(cells);
         Objects.requireNonNull(targetCells);
         cells = Set.copyOf(cells);
