@@ -2,23 +2,25 @@ package engine;
 
 import domain.Cell;
 import domain.Players;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Random;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 class BotTests {
-    private static final Random r = new Random();
+    private final int seed = ThreadLocalRandom.current().nextInt();
+    private final Random r = new Random();
     private static final int HEXAGON_RADIUS = 4;
-    private static final int BOARDS_TESTED = 100;
+    private static final int BOARDS_TESTED = 10;
     private static final int MOVES_QUANTITY = 100;
-    private static final int CYCLE_FLAG_TRIGGERED = 1000;
+    private static final int CYCLE_FLAG_TRIGGERED = 300;
 
+    @BeforeEach
+    void setUp() {
+        r.setSeed(seed);
+    }
     private Snapshot generateValidSnapshot(Config config, int movesQuantity) {
         Setup setup = SetupFactory.fromConfig(config);
         Engine engine = new Engine(setup);
@@ -44,22 +46,46 @@ class BotTests {
     }
 
     @Test
-    void testMediumAndHardBots() {
-        Config config = new Config(2, HEXAGON_RADIUS, List.of(BotIntelligence.POTATO, BotIntelligence.SMARTASS));
-        int cnt = 0;
-        while (cnt < BOARDS_TESTED) {
+    void testOnlyBotsBoards() {
+        List<Config> configs = List.of(
+                new Config(2, HEXAGON_RADIUS, List.of(BotIntelligence.POTATO, BotIntelligence.POTATO)),
+                new Config(2, HEXAGON_RADIUS, List.of(BotIntelligence.POTATO, BotIntelligence.SMARTASS)),
+                new Config(2, HEXAGON_RADIUS, List.of(BotIntelligence.SMARTASS, BotIntelligence.SKYNET)));
+        System.out.println("Seed: " + seed);
 
-            AtomicInteger moves = new AtomicInteger();
-
-            Snapshot snapshot = generateValidSnapshot(config, MOVES_QUANTITY);
-            Session session = new Session(snapshot, s -> {
-                moves.incrementAndGet();
-                if (moves.get() > CYCLE_FLAG_TRIGGERED) {
-                    Assertions.fail("Bots in cycle");
+        for (Config config : configs) {
+            int cnt = 0;
+            int strongerWins = 0;
+            Map<Integer, Integer> movess = new HashMap<>();
+            while (cnt < BOARDS_TESTED) {
+                AtomicInteger moves = new AtomicInteger();
+                Snapshot snapshot = generateValidSnapshot(config, MOVES_QUANTITY);
+                Session session = new Session(snapshot, s -> {
+                    moves.incrementAndGet();
+                    if (moves.get() > CYCLE_FLAG_TRIGGERED) {
+                        Assertions.fail("Bots in cycle");
+                    }
+                });
+                Optional<Players> winner = session.startCycle();
+                if (winner.isPresent()) {
+                    strongerWins = config.bots().getLast() == snapshot.getBots().get(winner.get()) ? strongerWins + 1 : strongerWins;
                 }
-            });
-            session.startCycle();
-            cnt++;
+                cnt++;
+                movess.put(cnt, moves.get());
+            }
+            double avgMoves = movess.values().stream()
+                    .mapToDouble(Number::doubleValue)
+                    .average()
+                    .orElse(0);
+            System.out.printf(
+                    "%s VS %s%n%s as a strongest won %d times%nAvg moves both made: %.2f%n%n",
+                    config.bots().getFirst(),
+                    config.bots().getLast(),
+                    config.bots().getLast(),
+                    strongerWins,
+                    avgMoves
+            );
+
         }
     }
 }

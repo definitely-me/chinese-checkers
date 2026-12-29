@@ -172,10 +172,26 @@ class EngineTests {
     }
 
     @Test
+    void testMoveTargetOccupied() {
+        EngineException ex = Assertions.assertThrows(EngineException.class,
+                () -> engine.move(P1_JUMP_START, BRIDGE_1));
+        Assertions.assertEquals(EngineExceptionReasons.TRG_ALREADY_OCCUPIED, ex.getReason());
+    }
+
+    @Test
     void testWinningMoveInTargetRay() {
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), engine.move(WIN_BEFORE_ENTRY, WIN_ENTRY_TARGET));
         Board board = engine.getSetup().board();
         Assertions.assertTrue(board.getPlayerFromCell(WIN_BEFORE_ENTRY).isEmpty());
         Assertions.assertEquals(Optional.of(Players.PLAYER_1), board.getPlayerFromCell(WIN_ENTRY_TARGET));
+    }
+
+    @Test
+    void testMoveAfterWinnerSet() {
+        Assertions.assertEquals(Optional.of(Players.PLAYER_1), engine.move(WIN_BEFORE_ENTRY, WIN_ENTRY_TARGET));
+        Assertions.assertEquals(Optional.of(Players.PLAYER_1), engine.move(P2_STEP_START, P2_STEP_TRG));
+        Board board = engine.getSetup().board();
+        Assertions.assertEquals(Optional.of(Players.PLAYER_2), board.getPlayerFromCell(P2_STEP_START));
+        Assertions.assertTrue(board.getPlayerFromCell(P2_STEP_TRG).isEmpty());
     }
 }

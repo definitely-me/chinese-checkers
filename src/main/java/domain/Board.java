@@ -20,6 +20,10 @@ public class Board {
                 if (!graph.containsKey(cell)) {
                     throw new IllegalArgumentException("Cell " + cell + " is not in hexagram graph");
                 }
+                if (cellToPlayer.containsKey(cell)) {
+                    throw new IllegalArgumentException(
+                            "Cell " + cell + " is already occupied by " + cellToPlayer.get(cell));
+                }
                 cellToPlayer.put(cell, player);
             }
             this.playerToCells.put(player, new HashSet<>(cells));
@@ -93,15 +97,7 @@ public class Board {
 
     public Set<Cell> getSecondOrderNeighbours(Cell cell) {
         Objects.requireNonNull(cell);
-        Set<Cell> neighbours = this.getNeighbours(cell);
-        Set<Cell> result = new HashSet<>();
-        for (var neighbour : neighbours) {
-            Set<Cell> secondOrderNeighbours = this.getNeighbours(neighbour);
-            result.addAll(secondOrderNeighbours);
-        }
-        result.remove(cell);
-        result.removeAll(neighbours);
-        return result;
+        return graph.getSecondOrderNeighbours(cell);
     }
 
     public int getHexagonRadius() {

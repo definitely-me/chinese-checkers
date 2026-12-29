@@ -58,4 +58,12 @@ class BoardTests {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> board.move(Players.PLAYER_1, PLAYER_1_CELL, PLAYER_1_OTHER_CELL));
     }
+
+    @Test
+    void testConstructorDuplicateCell() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Board(HEXAGON_RADIUS, Map.of(
+                Players.PLAYER_1, Set.of(PLAYER_1_CELL),
+                Players.PLAYER_2, Set.of(PLAYER_1_CELL)
+        )));
+    }
 }

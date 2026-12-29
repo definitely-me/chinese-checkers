@@ -56,11 +56,12 @@ class Engine {
             Cell current = queue.poll();
             visited.add(current);
             Set<Cell> neighbours = board.getSecondOrderNeighbours(current);
-            Set<Cell> atomicPaths = neighbours.stream()
-                    .filter(n -> canJump(current, n, board) && !visited.contains(n))
-                    .collect(Collectors.toUnmodifiableSet());
-            paths.addAll(atomicPaths);
-            queue.addAll(atomicPaths);
+            for (Cell n : neighbours) {
+                if (!visited.contains(n) && canJump(current, n, board)) {
+                    paths.add(n);
+                    queue.add(n);
+                }
+            }
         }
         return paths;
     }

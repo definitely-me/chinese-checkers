@@ -1,9 +1,11 @@
 package engine;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import domain.Board;
 import domain.Cell;
 import domain.Players;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -68,6 +70,29 @@ class SetupTests {
 
         // total checkers count on board
         Assertions.assertEquals(expectedCheckersQuantity, totalCellsCnt);
+    }
+
+    @Test
+    void testSnapshotJsonRoundTrip() throws Exception {
+        Config config = new Config(3, HEXAGON_RADIUS, List.of(BotIntelligence.SMARTASS, BotIntelligence.POTATO));
+        Setup base = SetupFactory.fromConfig(config);
+        Setup setup1 = new Setup(base.playerSetups(), base.board(), base.turnOrder(), 1, base.bots(), null);
+
+        Snapshot snapshot1 = new Session(setup1, s -> {}).getSnapshot();
+        ObjectMapper mapper = new ObjectMapper();
+        String json = mapper.writeValueAsString(snapshot1);
+        Snapshot snapshot2 = mapper.readValue(json, Snapshot.class);
+        Setup setup2 = SetupFactory.fromSnapshot(snapshot2);
+
+        Assertions.assertEquals(setup1.playerSetups(), setup2.playerSetups());
+        Assertions.assertEquals(setup1.turnOrder(), setup2.turnOrder());
+        Assertions.assertEquals(setup1.currentPlayerIndex(), setup2.currentPlayerIndex());
+        Assertions.assertEquals(setup1.winner(), setup2.winner());
+        Assertions.assertEquals(setup1.board().getHexagonRadius(), setup2.board().getHexagonRadius());
+        Assertions.assertEquals(setup1.board().getPlayersCells(), setup2.board().getPlayersCells());
+        Assertions.assertEquals(Set.of(Players.PLAYER_2, Players.PLAYER_3), setup2.bots().keySet());
+        setup1.bots().forEach((player, bot1) ->
+                Assertions.assertEquals(bot1.intelligence(), setup2.bots().get(player).intelligence()));
     }
 
     private Cell getMirrorCell(Cell cell) {

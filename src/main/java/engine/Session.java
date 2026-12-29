@@ -17,6 +17,7 @@ public class Session {
     private final Map<Players, Bot> bots;
     private final Consumer<Snapshot> callback;
 
+
     public Session(Config config, Consumer<Snapshot> callback) {
         this(SetupFactory.fromConfig(config), callback);
     }
@@ -42,16 +43,14 @@ public class Session {
         return winner;
     }
 
-    Optional<Players> startCycle(Runnable runnable) {
+    public Optional<Players> startCycle() {
         Optional<Players> winner = engine.getWinner();
         if (winner.isPresent()) return winner;
-
         Players currentPlayer = engine.getCurrentPlayer();
         while (bots.containsKey(currentPlayer)) {
             Bot currBot = bots.get(currentPlayer);
             Move botMove = currBot.move(engine.getSetup());
             winner = engine.move(botMove.src(), botMove.trg());
-            runnable.run();
 
             try {
                 callback.accept(getSnapshot());
@@ -65,10 +64,6 @@ public class Session {
             currentPlayer = engine.getCurrentPlayer();
         }
         return winner;
-    }
-
-    public Optional<Players> startCycle() {
-        return startCycle(() -> {});
     }
 
     public Snapshot getSnapshot() {

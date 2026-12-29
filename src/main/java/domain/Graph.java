@@ -8,6 +8,9 @@ class Graph {
     private static final CardinalDirections[] directions = CardinalDirections.values();
     final int HEXAGON_RADIUS;
     private final Map<Cell, Map<CardinalDirections, Cell>> graph = new HashMap<>();
+    private final Map<Cell, Set<Cell>> neighboursMap = new HashMap<>();
+    private final Map<Cell, Set<Cell>> secondOrderNeighboursMap = new HashMap<>();
+
 
     Graph(int hexagonRadius) {
         if (hexagonRadius < 1) {
@@ -21,6 +24,8 @@ class Graph {
             }
         }
         boundCells();
+        generateNeighboursMap();
+        generateSecondOrderNeighbours();
     }
 
     static List<Set<Cell>> getEquilateralTriangles(int hexagonRadius) {
@@ -102,12 +107,43 @@ class Graph {
         System.out.println(cells);
     }
 
+    private void generateNeighboursMap() {
+        for (var cell : graph.keySet()) {
+            neighboursMap.put(cell, Set.copyOf(graph.get(cell).values()));
+        }
+    }
+
     Set<Cell> getNeighbours(Cell cell) {
         Objects.requireNonNull(cell);
-        if (!graph.containsKey(cell)) {
+        var neighbours = neighboursMap.get(cell);
+        if (neighbours == null) {
             throw new IllegalArgumentException("Cell is not on board:" + cell);
         }
-        return Set.copyOf(graph.get(cell).values());
+        return neighbours;
+    }
+
+    Set<Cell> getSecondOrderNeighbours(Cell cell) {
+        Objects.requireNonNull(cell);
+        var neighbours = secondOrderNeighboursMap.get(cell);
+        if (neighbours == null) {
+            throw new IllegalArgumentException("Cell is not on board:" + cell);
+        }
+        return neighbours;
+    }
+
+    private void generateSecondOrderNeighbours() {
+        for (var cell : graph.keySet()) {
+            Objects.requireNonNull(cell);
+            Set<Cell> neighbours = this.getNeighbours(cell);
+            Set<Cell> result = new HashSet<>();
+            for (var neighbour : neighbours) {
+                Set<Cell> secondOrderNeighbours = this.getNeighbours(neighbour);
+                result.addAll(secondOrderNeighbours);
+            }
+            result.remove(cell);
+            result.removeAll(neighbours);
+            secondOrderNeighboursMap.put(cell, result);
+        }
     }
 
     Cell getAdamCell() {

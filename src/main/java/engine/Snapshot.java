@@ -2,9 +2,13 @@ package engine;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import domain.Board;
 import domain.Cell;
 import domain.Players;
+import exception.SnapshotException;
+import exception.SnapshotExceptionReasons;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,7 +50,7 @@ public final class Snapshot {
     }
 
     @JsonCreator
-    Snapshot(
+    public static Snapshot fromJson(
             @JsonProperty("hexagonRadius") int hexagonRadius,
             @JsonProperty("currentPlayer") Players currentPlayer,
             @JsonProperty("turnOrder") List<Players> turnOrder,
@@ -55,6 +59,158 @@ public final class Snapshot {
             @JsonProperty("playerToCells") Map<Players, Set<Cell>> playerToCells,
             @JsonProperty("availablePaths") List<AvailablePath> availablePaths,
             @JsonProperty("winner") Players winner) {
+        if (currentPlayer == null) {
+            throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "currentPlayer");
+        }
+        if (turnOrder == null) {
+            throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "turnOrder");
+        }
+        if (bots == null) {
+            throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "bots");
+        }
+        if (playersSetups == null) {
+            throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "playersSetups");
+        }
+        if (playerToCells == null) {
+            throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "playerToCells");
+        }
+
+        if (hexagonRadius < 1) {
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.ILLEGAL_HEXAGON_RADIUS, String.valueOf(hexagonRadius));
+        }
+
+        int playersQuantity = turnOrder.size();
+        if (playersQuantity < 2 || playersQuantity == 5 || playersQuantity > 6) {
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.ILLEGAL_PLAYERS_QUANTITY, String.valueOf(playersQuantity));
+        }
+        Set<Players> players = new HashSet<>();
+        for (Players player : turnOrder) {
+            if (player == null) {
+                throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "turnOrder element");
+            }
+            if (!players.add(player)) {
+                throw new SnapshotException(
+                        SnapshotExceptionReasons.DUPLICATE_PLAYERS_IN_TURN_ORDER, turnOrder.toString());
+            }
+        }
+
+        if (!players.contains(currentPlayer)) {
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.CURRENT_PLAYER_NOT_IN_TURN_ORDER, currentPlayer.toString());
+        }
+
+        bots.forEach((player, intelligence) -> {
+            if (player == null || intelligence == null) {
+                throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "bots entry");
+            }
+        });
+        if (!players.containsAll(bots.keySet())) {
+            throw new SnapshotException(SnapshotExceptionReasons.INVALID_BOTS, bots.keySet().toString());
+        }
+
+        playersSetups.forEach((player, setup) -> {
+            if (player == null || setup == null) {
+                throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "playersSetups entry");
+            }
+        });
+        if (!playersSetups.keySet().equals(players)) {
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.INVALID_PLAYER_SETUPS, playersSetups.keySet().toString());
+        }
+
+        List<Set<Cell>> rays = Board.getRays(hexagonRadius);
+        int raysCount = rays.size();
+        Set<Cell> allRayCells = new HashSet<>();
+        for (Set<Cell> ray : rays) {
+            allRayCells.addAll(ray);
+        }
+
+        Set<Integer> usedHomeRays = new HashSet<>();
+        for (Players player : turnOrder) {
+            PlayerSetup setup = playersSetups.get(player);
+            int homeRayIdx = rays.indexOf(setup.cells());
+            int targetRayIdx = rays.indexOf(setup.targetCells());
+            if (homeRayIdx == -1 || targetRayIdx != (homeRayIdx + raysCount / 2) % raysCount) {
+                throw new SnapshotException(SnapshotExceptionReasons.INVALID_PLAYER_SETUPS, player.toString());
+            }
+            if (!usedHomeRays.add(homeRayIdx)) {
+                throw new SnapshotException(SnapshotExceptionReasons.INVALID_PLAYER_SETUPS, player.toString());
+            }
+        }
+
+        playerToCells.forEach((player, cells) -> {
+            if (player == null || cells == null) {
+                throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "playerToCells entry");
+            }
+            for (Cell cell : cells) {
+                if (cell == null) {
+                    throw new SnapshotException(SnapshotExceptionReasons.MISSING_REQUIRED_FIELD, "playerToCells cell");
+                }
+            }
+        });
+        if (!playerToCells.keySet().equals(players)) {
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.INVALID_PLAYER_CELLS, playerToCells.keySet().toString());
+        }
+
+        Set<Cell> occupied = new HashSet<>();
+        for (Players player : turnOrder) {
+            PlayerSetup setup = playersSetups.get(player);
+            Set<Cell> cells = playerToCells.get(player);
+            if (cells.size() != setup.cells().size()) {
+                throw new SnapshotException(SnapshotExceptionReasons.INVALID_PLAYER_CELLS, player.toString());
+            }
+            for (Cell cell : cells) {
+                boolean inHexagon = Math.abs(cell.x()) <= hexagonRadius
+                        && Math.abs(cell.y()) <= hexagonRadius
+                        && Math.abs(cell.x() + cell.y()) <= hexagonRadius;
+                boolean inRay = allRayCells.contains(cell);
+                if (!inHexagon && !inRay) {
+                    throw new SnapshotException(SnapshotExceptionReasons.INVALID_PLAYER_CELLS, cell.toString());
+                }
+                if (inRay && !setup.cells().contains(cell) && !setup.targetCells().contains(cell)) {
+                    throw new SnapshotException(SnapshotExceptionReasons.CELL_IN_FOREIGN_RAY, cell.toString());
+                }
+                if (!occupied.add(cell)) {
+                    throw new SnapshotException(SnapshotExceptionReasons.DUPLICATE_CELL, cell.toString());
+                }
+            }
+        }
+
+        if (winner != null) {
+            if (!players.contains(winner)) {
+                throw new SnapshotException(SnapshotExceptionReasons.INVALID_WINNER, winner.toString());
+            }
+            Set<Cell> winnerTarget = playersSetups.get(winner).targetCells();
+            boolean allTargetOccupied = occupied.containsAll(winnerTarget);
+            boolean hasOwnPieceInTarget = playerToCells.get(winner).stream().anyMatch(winnerTarget::contains);
+            if (!allTargetOccupied || !hasOwnPieceInTarget) {
+                throw new SnapshotException(SnapshotExceptionReasons.INVALID_WINNER, winner.toString());
+            }
+        }
+
+        return new Snapshot(
+                hexagonRadius,
+                currentPlayer,
+                turnOrder,
+                bots,
+                playersSetups,
+                playerToCells,
+                availablePaths,
+                winner);
+    }
+
+    private Snapshot(
+            int hexagonRadius,
+            Players currentPlayer,
+            List<Players> turnOrder,
+            Map<Players, BotIntelligence> bots,
+            Map<Players, PlayerSetup> playersSetups,
+            Map<Players, Set<Cell>> playerToCells,
+            List<AvailablePath> availablePaths,
+            Players winner) {
         Objects.requireNonNull(currentPlayer);
         Objects.requireNonNull(playerToCells);
         Objects.requireNonNull(bots);

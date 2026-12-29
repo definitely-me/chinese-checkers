@@ -1,13 +1,16 @@
 package app;
 
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import domain.Move;
 import domain.Players;
 import engine.*;
 import exception.ConfigException;
 import exception.EngineException;
+import exception.ReasonableException;
 import exception.ServiceException;
 import exception.ServiceExceptionReasons;
 import exception.SessionException;
+import exception.SnapshotException;
 import io.javalin.Javalin;
 import io.javalin.http.Handler;
 import io.javalin.http.staticfiles.Location;
@@ -86,6 +89,18 @@ public class Service {
 
                     config.routes.exception(
                             ConfigException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
+
+                    config.routes.exception(
+                            SnapshotException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
+
+                    config.routes.exception(
+                            ValueInstantiationException.class, (e, ctx) -> {
+                                if (e.getCause() instanceof ReasonableException re) {
+                                    ctx.status(400).json(Map.of("error", re.getReason()));
+                                } else {
+                                    ctx.status(400).json(Map.of("error", "Invalid request body"));
+                                }
+                            });
 
                     config.routes.exception(
                             EngineException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
