@@ -56,6 +56,7 @@ public class Service {
                                             wsConnectContext.send(snapshot);
                                         });
 
+                                        wsConnectContext.send(session.getSnapshot());
                                         ctx.status(200);
                                     },
                                     false)));
@@ -70,6 +71,7 @@ public class Service {
                                             wsConnectContext.send(s);
                                         });
 
+                                        wsConnectContext.send(session.getSnapshot());
                                         ctx.status(200);
                                     },
                                     false)));
