@@ -2,7 +2,10 @@ package engine;
 
 import domain.*;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 class Bot {
 
@@ -20,9 +23,6 @@ class Bot {
         return intelligence;
     }
 
-    private record ScoredMove(Move move, double score) {
-    }
-
     Move move(Setup setup) {
         Board board = setup.board();
         Set<Cell> allRays = Engine.getAllRays(board);
@@ -37,11 +37,7 @@ class Bot {
     }
 
     private ScoredMove getScoreR(
-            Cell farthestInRay,
-            Board board,
-            Set<Cell> allRays,
-            PlayerSetup playerSetup,
-            int currDepth) {
+            Cell farthestInRay, Board board, Set<Cell> allRays, PlayerSetup playerSetup, int currDepth) {
         Set<Cell> target = playerSetup.targetCells();
         if (currDepth > 0 && target.containsAll(board.getCellsFromPlayer(player))) {
             return new ScoredMove(null, 1000.0);
@@ -63,7 +59,8 @@ class Bot {
                 Integer prevTime = movesTimeline.put(undirectedMove, time);
                 time++;
                 double futureScore = intelligence.futureConfidence
-                        * getScoreR(farthestInRay, board, allRays, playerSetup, currDepth + 1).score();
+                        * getScoreR(farthestInRay, board, allRays, playerSetup, currDepth + 1)
+                                .score();
                 time--;
                 restoreTimeline(undirectedMove, prevTime);
                 board.move(player, move.reverse());
@@ -137,4 +134,6 @@ class Bot {
         }
         return farthest;
     }
+
+    private record ScoredMove(Move move, double score) {}
 }

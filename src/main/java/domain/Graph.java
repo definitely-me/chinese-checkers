@@ -11,7 +11,6 @@ class Graph {
     private final Map<Cell, Set<Cell>> neighboursMap = new HashMap<>();
     private final Map<Cell, Set<Cell>> secondOrderNeighboursMap = new HashMap<>();
 
-
     Graph(int hexagonRadius) {
         if (hexagonRadius < 1) {
             throw new IllegalArgumentException("Hexagon radius must be >= 1, got: " + hexagonRadius);

@@ -8,13 +8,13 @@ import domain.Players;
 import exception.SnapshotException;
 import exception.SnapshotExceptionReasons;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Immutable serializable game state exchanged with the external API.
+ * Incoming JSON is validated via {@link #fromJson}; internal snapshots use a trusted private constructor.
+ */
 public final class Snapshot {
 
     private final int hexagonRadius;
@@ -49,6 +49,31 @@ public final class Snapshot {
                 snapshot.winner);
     }
 
+    private Snapshot(
+            int hexagonRadius,
+            Players currentPlayer,
+            List<Players> turnOrder,
+            Map<Players, BotIntelligence> bots,
+            Map<Players, PlayerSetup> playersSetups,
+            Map<Players, Set<Cell>> playerToCells,
+            List<AvailablePath> availablePaths,
+            Players winner) {
+        Objects.requireNonNull(currentPlayer);
+        Objects.requireNonNull(playerToCells);
+        Objects.requireNonNull(bots);
+        Objects.requireNonNull(playersSetups);
+
+        this.hexagonRadius = hexagonRadius;
+        this.currentPlayer = currentPlayer;
+        this.turnOrder = List.copyOf(turnOrder);
+        this.bots = Map.copyOf(bots);
+        this.playersSetups = Map.copyOf(playersSetups);
+        this.playerToCells = copyCellsMap(playerToCells);
+        this.availablePaths = availablePaths == null ? List.of() : List.copyOf(availablePaths);
+        this.winner = winner;
+    }
+
+    /** Deserializes and fully validates an external snapshot payload. */
     @JsonCreator
     public static Snapshot fromJson(
             @JsonProperty("hexagonRadius") int hexagonRadius,
@@ -76,8 +101,7 @@ public final class Snapshot {
         }
 
         if (hexagonRadius < 1) {
-            throw new SnapshotException(
-                    SnapshotExceptionReasons.ILLEGAL_HEXAGON_RADIUS, String.valueOf(hexagonRadius));
+            throw new SnapshotException(SnapshotExceptionReasons.ILLEGAL_HEXAGON_RADIUS, String.valueOf(hexagonRadius));
         }
 
         int playersQuantity = turnOrder.size();
@@ -107,7 +131,8 @@ public final class Snapshot {
             }
         });
         if (!players.containsAll(bots.keySet())) {
-            throw new SnapshotException(SnapshotExceptionReasons.INVALID_BOTS, bots.keySet().toString());
+            throw new SnapshotException(
+                    SnapshotExceptionReasons.INVALID_BOTS, bots.keySet().toString());
         }
 
         playersSetups.forEach((player, setup) -> {
@@ -117,7 +142,8 @@ public final class Snapshot {
         });
         if (!playersSetups.keySet().equals(players)) {
             throw new SnapshotException(
-                    SnapshotExceptionReasons.INVALID_PLAYER_SETUPS, playersSetups.keySet().toString());
+                    SnapshotExceptionReasons.INVALID_PLAYER_SETUPS,
+                    playersSetups.keySet().toString());
         }
 
         List<Set<Cell>> rays = Board.getRays(hexagonRadius);
@@ -152,7 +178,8 @@ public final class Snapshot {
         });
         if (!playerToCells.keySet().equals(players)) {
             throw new SnapshotException(
-                    SnapshotExceptionReasons.INVALID_PLAYER_CELLS, playerToCells.keySet().toString());
+                    SnapshotExceptionReasons.INVALID_PLAYER_CELLS,
+                    playerToCells.keySet().toString());
         }
 
         Set<Cell> occupied = new HashSet<>();
@@ -170,7 +197,9 @@ public final class Snapshot {
                 if (!inHexagon && !inRay) {
                     throw new SnapshotException(SnapshotExceptionReasons.INVALID_PLAYER_CELLS, cell.toString());
                 }
-                if (inRay && !setup.cells().contains(cell) && !setup.targetCells().contains(cell)) {
+                if (inRay
+                        && !setup.cells().contains(cell)
+                        && !setup.targetCells().contains(cell)) {
                     throw new SnapshotException(SnapshotExceptionReasons.CELL_IN_FOREIGN_RAY, cell.toString());
                 }
                 if (!occupied.add(cell)) {
@@ -192,38 +221,7 @@ public final class Snapshot {
         }
 
         return new Snapshot(
-                hexagonRadius,
-                currentPlayer,
-                turnOrder,
-                bots,
-                playersSetups,
-                playerToCells,
-                availablePaths,
-                winner);
-    }
-
-    private Snapshot(
-            int hexagonRadius,
-            Players currentPlayer,
-            List<Players> turnOrder,
-            Map<Players, BotIntelligence> bots,
-            Map<Players, PlayerSetup> playersSetups,
-            Map<Players, Set<Cell>> playerToCells,
-            List<AvailablePath> availablePaths,
-            Players winner) {
-        Objects.requireNonNull(currentPlayer);
-        Objects.requireNonNull(playerToCells);
-        Objects.requireNonNull(bots);
-        Objects.requireNonNull(playersSetups);
-
-        this.hexagonRadius = hexagonRadius;
-        this.currentPlayer = currentPlayer;
-        this.turnOrder = List.copyOf(turnOrder);
-        this.bots = Map.copyOf(bots);
-        this.playersSetups = Map.copyOf(playersSetups);
-        this.playerToCells = copyCellsMap(playerToCells);
-        this.availablePaths = availablePaths == null ? List.of() : List.copyOf(availablePaths);
-        this.winner = winner;
+                hexagonRadius, currentPlayer, turnOrder, bots, playersSetups, playerToCells, availablePaths, winner);
     }
 
     private static <K> Map<K, Set<Cell>> copyCellsMap(Map<K, Set<Cell>> source) {

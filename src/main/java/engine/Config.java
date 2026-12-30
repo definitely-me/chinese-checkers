@@ -6,6 +6,9 @@ import exception.ConfigExceptionReasons;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Validated game creation parameters (player count, board radius, and optional bots assigned to the last players).
+ */
 public record Config(int playersQuantity, int hexagonRadius, List<BotIntelligence> bots) {
 
     public Config {
@@ -28,6 +31,7 @@ public record Config(int playersQuantity, int hexagonRadius, List<BotIntelligenc
         bots = List.copyOf(bots);
     }
 
+    /** Creates a config with no bots (all human players). */
     public Config(int playersQuantity, int hexagonRadius) {
         this(playersQuantity, hexagonRadius, List.of());
     }

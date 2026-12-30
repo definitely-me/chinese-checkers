@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Китайские шашки</title>
+    <link rel="stylesheet" href="/styles.css?v=7" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-dot"></span>
+                <span class="brand-title">Китайские шашки</span>
+                <span class="brand-sep"></span>
+                <span class="brand-sub" id="mode-subtitle">Настройка партии</span>
+            </div>
+            <div class="topbar-right">
+                <button class="btn-link hidden" id="btn-back-setup" type="button">Новая игра</button>
+                <button class="btn-link hidden" id="btn-export" type="button">Экспорт</button>
+                <button class="btn-link" id="btn-import" type="button">Импорт</button>
+                <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+                <div class="ws-badge connecting" id="ws-badge">
+                    <span class="ws-indicator"></span>
+                    <span id="ws-text">Подключение…</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="workspace" id="workspace">
+            <aside class="history-rail hidden" id="history-rail" aria-label="Журнал ходов">
+                <div class="rail-head">
+                    <span class="section-label">Ходы</span>
+                    <span class="history-count" id="history-count">0</span>
+                </div>
+
+                <div class="history-list" id="history-list"></div>
+
+                <div class="history-footer">
+                    <button class="btn-subtle hidden" id="btn-history-live" type="button">К текущему</button>
+                    <button class="btn-move-to" id="btn-rollback" type="button" disabled>Переместиться</button>
+                </div>
+            </aside>
+
+            <section class="board-stage">
+                <canvas id="board-canvas"></canvas>
+
+                <div class="preview-pill hidden" id="preview-pill">
+                    <span class="preview-dot"></span>
+                    <span id="preview-text">Просмотр хода #0</span>
+                </div>
+
+                <div class="winner-banner hidden" id="winner-banner">
+                    <span class="winner-swatch" id="winner-swatch"></span>
+                    <div class="winner-text">
+                        <div class="winner-title" id="winner-title">Победа</div>
+                        <div class="winner-sub" id="winner-sub"></div>
+                    </div>
+                    <div class="winner-actions">
+                        <button class="btn btn-primary" id="btn-rematch" type="button">Реванш</button>
+                        <button class="btn" id="btn-winner-setup" type="button">Настройки</button>
+                    </div>
+                </div>
+
+                <div class="stage-hint" id="stage-hint"></div>
+            </section>
+
+            <aside class="sidebar">
+                <div id="setup-panel" class="panel-stack">
+                    <div class="panel-block">
+                        <div class="section-label">Поле</div>
+                        <div class="segmented cols-3" id="size-selector">
+                            <button class="seg-btn" data-radius="3" type="button">
+                                r=3
+                                <span class="sub">6 фишек</span>
+                            </button>
+                            <button class="seg-btn active" data-radius="4" type="button">
+                                r=4
+                                <span class="sub">10 фишек</span>
+                            </button>
+                            <button class="seg-btn" data-radius="5" type="button">
+                                r=5
+                                <span class="sub">15 фишек</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="panel-block">
+                        <div class="section-label">Игроков</div>
+                        <div class="segmented cols-4" id="count-selector">
+                            <button class="seg-btn active" data-count="2" type="button">2</button>
+                            <button class="seg-btn" data-count="3" type="button">3</button>
+                            <button class="seg-btn" data-count="4" type="button">4</button>
+                            <button class="seg-btn" data-count="6" type="button">6</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-block">
+                        <div class="section-label-row">
+                            <span class="section-label">Участники</span>
+                            <div class="inline-actions">
+                                <button class="btn-mini" id="btn-reset-angles" type="button">Сбросить</button>
+                                <button class="btn-mini" id="btn-default-angles" type="button">Авто</button>
+                            </div>
+                        </div>
+                        <div class="players-list" id="setup-players-list"></div>
+                        <div class="setup-helper">
+                            Клик по лучу — назначить игрока. Повторный клик — сменить роль.
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-start-game" type="button">Начать партию</button>
+                </div>
+
+                <div id="game-panel" class="panel-stack hidden">
+                    <div class="panel-block">
+                        <div class="section-label">Ход</div>
+                        <div class="turn-card" id="turn-card">
+                            <span class="turn-orb" id="turn-orb"></span>
+                            <div class="turn-info">
+                                <div class="turn-name" id="turn-name">—</div>
+                                <div class="turn-meta" id="turn-meta">—</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-block">
+                        <div class="section-label">Позиция</div>
+                        <div class="players-list" id="game-players-list"></div>
+                    </div>
+
+                    <div class="legend-inline">
+                        <div class="legend-row">
+                            <span class="legend-dot pulse"></span>
+                            <span>Свет — прыжок +2 и дальше</span>
+                        </div>
+                        <div class="legend-row">
+                            <span class="legend-dot target"></span>
+                            <span>Пунктир — цель хода</span>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="settings-drawer" id="settings-drawer">
+                    <summary class="settings-summary">
+                        <span class="section-label">Параметры</span>
+                        <span class="drawer-chevron"></span>
+                    </summary>
+
+                    <div class="settings-body">
+                        <label class="slider-row">
+                            <div class="slider-head">
+                                <span>Свет</span>
+                                <span class="slider-val" id="val-glow-intensity">1.0x</span>
+                            </div>
+                            <input type="range" id="ctrl-glow-intensity" min="0.2" max="2.0" step="0.05" value="1.0" />
+                        </label>
+
+                        <label class="slider-row">
+                            <div class="slider-head">
+                                <span>Пульс</span>
+                                <span class="slider-val" id="val-glow-speed">1.0x</span>
+                            </div>
+                            <input type="range" id="ctrl-glow-speed" min="0.3" max="3.0" step="0.05" value="1.0" />
+                        </label>
+
+                        <div class="slider-row">
+                            <div class="slider-head">
+                                <span>Пауза бота</span>
+                                <div class="ms-input-wrap">
+                                    <input type="number" id="ctrl-bot-delay-num" min="0" max="5000" step="50" value="450" />
+                                    <span>мс</span>
+                                </div>
+                            </div>
+                            <input type="range" id="ctrl-bot-delay" min="0" max="2000" step="50" value="450" />
+                        </div>
+                    </div>
+                </details>
+            </aside>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="/app.js?v=8"></script>
+</body>
+</html>

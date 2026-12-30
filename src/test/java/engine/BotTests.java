@@ -13,7 +13,7 @@ class BotTests {
     private final int seed = ThreadLocalRandom.current().nextInt();
     private final Random r = new Random();
     private static final int HEXAGON_RADIUS = 4;
-    private static final int BOARDS_TESTED = 10;
+    private static final int BOARDS_TESTED = 50;
     private static final int MOVES_QUANTITY = 100;
     private static final int CYCLE_FLAG_TRIGGERED = 300;
 
@@ -73,6 +73,7 @@ class BotTests {
                 cnt++;
                 movess.put(cnt, moves.get());
             }
+            Assertions.assertTrue((double) strongerWins / BOARDS_TESTED >= 0.75, "Stronger bot is not enough strong");
             double avgMoves = movess.values().stream()
                     .mapToDouble(Number::doubleValue)
                     .average()

@@ -2,7 +2,6 @@ package engine;
 
 import domain.Board;
 import domain.Cell;
-import domain.Move;
 import domain.Players;
 import exception.EngineException;
 import exception.EngineExceptionReasons;
@@ -175,11 +174,6 @@ class Engine {
         getNext();
 
         return decideWinner(prevPlayer);
-    }
-
-    Optional<Players> move(Move move) {
-        Objects.requireNonNull(move);
-        return move(move.src(), move.trg());
     }
 
     Snapshot getSnapshot() {

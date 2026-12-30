@@ -3,14 +3,10 @@ package app;
 import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import domain.Move;
 import domain.Players;
-import engine.*;
-import exception.ConfigException;
-import exception.EngineException;
-import exception.ReasonableException;
-import exception.ServiceException;
-import exception.ServiceExceptionReasons;
-import exception.SessionException;
-import exception.SnapshotException;
+import engine.Config;
+import engine.Session;
+import engine.Snapshot;
+import exception.*;
 import io.javalin.Javalin;
 import io.javalin.http.Handler;
 import io.javalin.http.staticfiles.Location;
@@ -23,9 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Service {
 
+    private static final AtomicBoolean lock = new AtomicBoolean(false);
     private static volatile Session session;
     private static volatile WsConnectContext wsConnectContext;
-    private static final AtomicBoolean lock = new AtomicBoolean(false);
 
     public static void main(String[] args) {
 
@@ -50,42 +46,54 @@ public class Service {
                         ctx.status(200).json(Map.of("status", "UP"));
                     });
 
-                    config.routes.post("/start/config", withBots(withLock(ctx -> {
+                    config.routes.post(
+                            "/start/config",
+                            withBots(withLock(
+                                    ctx -> {
+                                        Config gameConfig = ctx.bodyAsClass(Config.class);
 
-                        Config gameConfig = ctx.bodyAsClass(Config.class);
+                                        session = new Session(gameConfig, snapshot -> {
+                                            wsConnectContext.send(snapshot);
+                                        });
 
-                        session = new Session(gameConfig, snapshot -> {
-                            wsConnectContext.send(snapshot);
-                        });
+                                        ctx.status(200);
+                                    },
+                                    false)));
 
-                        ctx.status(200);
-                    }, false)));
+                    config.routes.post(
+                            "/start/snapshot",
+                            withBots(withLock(
+                                    ctx -> {
+                                        Snapshot snapshot = ctx.bodyAsClass(Snapshot.class);
 
-                    config.routes.post("/start/snapshot", withBots(withLock(ctx -> {
+                                        session = new Session(snapshot, s -> {
+                                            wsConnectContext.send(s);
+                                        });
 
-                        Snapshot snapshot = ctx.bodyAsClass(Snapshot.class);
+                                        ctx.status(200);
+                                    },
+                                    false)));
 
-                        session = new Session(snapshot, s -> {
-                            wsConnectContext.send(s);
-                        });
+                    config.routes.post(
+                            "/move",
+                            withBots(withLock(
+                                    ctx -> {
+                                        Move move = ctx.bodyAsClass(Move.class);
 
-                        ctx.status(200);
-                    }, false)));
+                                        Optional<Players> winner = session.move(move.src(), move.trg());
 
-                    config.routes.post("/move", withBots(withLock(ctx -> {
+                                        ctx.status(200).json(new WinnerResponse(winner.orElse(null)));
+                                    },
+                                    true)));
 
-                        Move move = ctx.bodyAsClass(Move.class);
-
-                        Optional<Players> winner = session.move(move.src(), move.trg());
-
-                        ctx.status(200).json(new WinnerResponse(winner.orElse(null)));
-                    }, true)));
-
-                    config.routes.post("/snapshot", withLock(ctx -> {
-
-                        Snapshot snapshot = session.getSnapshot();
-                        ctx.status(200).json(snapshot);
-                    }, true));
+                    config.routes.post(
+                            "/snapshot",
+                            withLock(
+                                    ctx -> {
+                                        Snapshot snapshot = session.getSnapshot();
+                                        ctx.status(200).json(snapshot);
+                                    },
+                                    true));
 
                     config.routes.exception(
                             ConfigException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
@@ -93,14 +101,13 @@ public class Service {
                     config.routes.exception(
                             SnapshotException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
 
-                    config.routes.exception(
-                            ValueInstantiationException.class, (e, ctx) -> {
-                                if (e.getCause() instanceof ReasonableException re) {
-                                    ctx.status(400).json(Map.of("error", re.getReason()));
-                                } else {
-                                    ctx.status(400).json(Map.of("error", "Invalid request body"));
-                                }
-                            });
+                    config.routes.exception(ValueInstantiationException.class, (e, ctx) -> {
+                        if (e.getCause() instanceof ReasonableException re) {
+                            ctx.status(400).json(Map.of("error", re.getReason()));
+                        } else {
+                            ctx.status(400).json(Map.of("error", "Invalid request body"));
+                        }
+                    });
 
                     config.routes.exception(
                             EngineException.class, (e, ctx) -> ctx.status(400).json(Map.of("error", e.getReason())));
@@ -126,10 +133,9 @@ public class Service {
                 throw new ServiceException(ServiceExceptionReasons.STILL_IN_BOT_CYCLE, "");
             }
 
-            try{
+            try {
                 handler.handle(ctx);
-            }
-            finally {
+            } finally {
                 lock.set(false);
             }
         };
@@ -155,7 +161,6 @@ public class Service {
             } finally {
                 lock.set(false);
             }
-
         }
     }
 
